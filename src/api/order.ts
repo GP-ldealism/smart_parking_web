@@ -1,0 +1,31 @@
+import { get, post, put } from './index'
+
+export const getUserOrders = (userId: number) => {
+  return get(`/parkingOrder/user?userId=${userId}`)
+}
+
+export const getOrderDetail = (id: number) => {
+  return get(`/parkingOrder/${id}`)
+}
+
+export const createOrder = (orderData: {
+  userId: number
+  parkingLotId: number
+  spaceNo: string
+  plateNumber: string
+  type: number
+}) => {
+  return post('/parkingOrder/create', orderData)
+}
+
+export const cancelOrder = (id: number) => {
+  return post(`/parkingOrder/${id}/cancel`)
+}
+
+export const completeOrder = (id: number) => {
+  return post(`/parkingOrder/${id}/complete`)
+}
+
+export const getParkingLotOrders = (parkingLotId: number) => {
+  return get(`/parkingOrder/parkingLot/${parkingLotId}`)
+}
