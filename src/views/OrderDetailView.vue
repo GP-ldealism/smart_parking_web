@@ -55,15 +55,22 @@ const handleCancelOrder = async () => {
 }
 
 const handleCompleteOrder = async () => {
-  if (confirm('确定要完成这个订单吗？')) {
-    try {
-      await orderStore.completeOrder(orderId.value)
-      router.push('/orders')
-    } catch (error: any) {
-      alert('完成失败: ' + (error.message || '未知错误'))
+  try {
+    // 调用完成并支付接口，获取支付URL
+    const payUrl = await orderStore.completeAndPay(orderId.value)
+    if (payUrl) {
+      // 有支付URL，跳转到支付宝支付页面
+      window.open(payUrl, '_blank')
+    } else {
+      // 无支付URL（免费订单），直接刷新订单详情
+      await orderStore.fetchOrderDetail(orderId.value)
+      alert('订单已完成（免费）')
     }
+  } catch (error: any) {
+    alert('操作失败: ' + (error.message || '未知错误'))
   }
 }
+
 </script>
 
 <template>
@@ -115,8 +122,14 @@ const handleCompleteOrder = async () => {
               <span class="info-value">{{ orderStore.currentOrder.plateNumber }}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">金额：</span>
-              <span class="info-value amount">{{ formatAmount(orderStore.currentOrder.amount) }}</span>
+              <span class="info-label">原金额：</span>
+              <span class="info-value">{{ formatAmount(orderStore.currentOrder.amount) }}</span>
+            </div>
+          </div>
+          <div class="info-row">
+            <div class="info-item">
+              <span class="info-label">实付金额：</span>
+              <span class="info-value amount">{{ orderStore.currentOrder.actualAmount ? formatAmount(orderStore.currentOrder.actualAmount) : formatAmount(orderStore.currentOrder.amount) }}</span>
             </div>
           </div>
         </div>
@@ -160,11 +173,8 @@ const handleCompleteOrder = async () => {
             class="action-button complete-button"
             @click="handleCompleteOrder"
           >
-            完成订单
-          </button>
-          <router-link to="/payments" class="action-button pay-button">
             去支付
-          </router-link>
+          </button>
         </div>
       </div>
     </div>

@@ -30,6 +30,14 @@ export const completeOrder = (id: number) => {
   return post(`/parkingOrder/${id}/complete`)
 }
 
+export const completeAndPay = (id: number, couponId?: number) => {
+  const params: any = {}
+  if (couponId) {
+    params.couponId = couponId
+  }
+  return post(`/parkingOrder/${id}/completeAndPay`, params)
+}
+
 export const getParkingLotOrders = (parkingLotId: number) => {
   return get(`/parkingOrder/parkingLot/${parkingLotId}`)
 }

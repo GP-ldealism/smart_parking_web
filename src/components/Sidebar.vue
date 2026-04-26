@@ -62,10 +62,10 @@ const allMenuItems = [
     path: '/orders'
   },
   {
-    key: '/my-vehicles',
+    key: '/user/plates',
     icon: 'CarOutlined',
     label: '我的车辆',
-    path: '/my-vehicles'
+    path: '/user/plates'
   },
   {
     key: '/recommendations',
@@ -100,11 +100,6 @@ const allMenuItems = [
         key: '/user/profile',
         label: '个人资料',
         path: '/user/profile'
-      },
-      {
-        key: '/user/plates',
-        label: '我的车辆',
-        path: '/user/plates'
       },
       {
         key: '/user/preferences',

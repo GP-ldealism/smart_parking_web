@@ -125,6 +125,25 @@ export const useOrderStore = defineStore('order', () => {
     }
   }
 
+  // 完成订单并支付
+  const completeAndPay = async (id: number, couponId?: number) => {
+    isLoading.value = true
+    try {
+      const response = await orderApi.completeAndPay(id, couponId)
+      if (response.code === 20000) {
+        // 返回支付URL
+        return response.data
+      } else {
+        throw new Error(response.message)
+      }
+    } catch (error) {
+      console.error('完成订单并支付失败:', error)
+      throw error
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   // 清除当前订单
   const clearCurrentOrder = () => {
     currentOrder.value = null
@@ -139,6 +158,7 @@ export const useOrderStore = defineStore('order', () => {
     createOrder,
     cancelOrder,
     completeOrder,
+    completeAndPay,
     clearCurrentOrder
   }
 })

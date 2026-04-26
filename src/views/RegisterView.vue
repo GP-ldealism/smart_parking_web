@@ -176,7 +176,20 @@ const goToLogin = () => {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #00C8CF 0%, #009A9F 100%);
+  background: url('../assets/car_bg.jpeg') no-repeat center center;
+  background-size: cover;
+  position: relative;
+}
+
+.register-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 200, 207, 0.85);
+  backdrop-filter: blur(5px);
 }
 
 .register-form {
@@ -186,6 +199,8 @@ const goToLogin = () => {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 450px;
+  position: relative;
+  z-index: 1;
 }
 
 h2 {

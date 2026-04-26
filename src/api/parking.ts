@@ -13,8 +13,8 @@ export const getParkingLotDetail = (id: number) => {
   return get(`/parkingLot/${id}`)
 }
 
-export const getParkingLotSpaces = (id: number) => {
-  return get(`/parkingLot/${id}/spaces`)
+export const getParkingLotSpaces = (id: number, current: number = 1, size: number = 10) => {
+  return get(`/parkingLot/${id}/spaces?current=${current}&size=${size}`)
 }
 
 export const getNearbyParkingLots = (params: {

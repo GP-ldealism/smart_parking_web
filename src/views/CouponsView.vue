@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import * as couponApi from '../api/coupon'
+import * as orderApi from '../api/order'
 import { useUserStore } from '../stores/user'
 
 const userStore = useUserStore()
@@ -9,6 +10,20 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 const statusFilter = ref('') // '', 'available', 'used', 'expired'
 
+// 分页相关
+const pagination = ref({
+  current: 1,
+  pageSize: 10,
+  total: 0
+})
+
+// 订单选择相关
+const orderModalVisible = ref(false)
+const selectedCouponId = ref<number | null>(null)
+const orders = ref([])
+const ordersLoading = ref(false)
+const selectedOrderId = ref<number | null>(null)
+
 onMounted(async () => {
   await fetchCoupons()
 })
@@ -16,17 +31,22 @@ onMounted(async () => {
 const fetchCoupons = async () => {
   isLoading.value = true
   errorMessage.value = ''
-  
+
   try {
     if (!userStore.user) {
       errorMessage.value = '请先登录'
       return
     }
-    
-    const response = await couponApi.getUserCoupons(userStore.user.id)
-    
+
+    const response = await couponApi.getUserCoupons(
+      userStore.user.id,
+      pagination.value.current,
+      pagination.value.pageSize
+    )
+
     if (response.code === 20000) {
-      coupons.value = response.data
+      coupons.value = response.data.records
+      pagination.value.total = response.data.total
     } else {
       errorMessage.value = response.message || '获取优惠券失败'
     }
@@ -36,6 +56,17 @@ const fetchCoupons = async () => {
   } finally {
     isLoading.value = false
   }
+}
+
+const handlePageChange = (page: number, pageSize: number) => {
+  pagination.value.current = page
+  pagination.value.pageSize = pageSize
+  fetchCoupons()
+}
+
+const handleStatusFilterChange = () => {
+  pagination.value.current = 1
+  fetchCoupons()
 }
 
 const getStatusText = (status: number) => {
@@ -69,24 +100,88 @@ const formatAmount = (amount: number) => {
   return amount.toFixed(2) + '元'
 }
 
+const getConditionText = (minAmount: number) => {
+  if (minAmount === 0 || minAmount === 0.00) {
+    return '无使用条件'
+  }
+  return `满${minAmount.toFixed(2)}元可使用`
+}
+
 const formatDate = (date: string) => {
   return new Date(date).toLocaleDateString('zh-CN')
 }
 
 const handleUseCoupon = async (couponId: number) => {
-  if (confirm('确定要使用这个优惠券吗？')) {
-    try {
-      const response = await couponApi.useCoupon(couponId, 0) // 这里需要传递真实的订单ID
-      if (response.code === 20000) {
-        alert('优惠券使用成功')
-        await fetchCoupons()
-      } else {
-        alert('使用失败: ' + (response.message || '未知错误'))
-      }
-    } catch (error: any) {
-      alert('使用失败: ' + (error.message || '网络错误'))
+  selectedCouponId.value = couponId
+  selectedOrderId.value = null
+  orderModalVisible.value = true
+  await fetchOrders()
+}
+
+const fetchOrders = async () => {
+  if (!userStore.user) return
+
+  ordersLoading.value = true
+  try {
+    const response = await orderApi.getUserOrders({
+      userId: userStore.user.id,
+      sortField: 'createTime',
+      sortOrder: 'desc'
+    })
+
+    if (response.code === 20000) {
+      // 只显示待进场的订单（未支付）
+      orders.value = response.data.filter((order: any) =>
+        order.status === 0 // 0=待进场（未支付）
+      )
     }
+  } catch (error: any) {
+    console.error('获取订单失败:', error)
+  } finally {
+    ordersLoading.value = false
   }
+}
+
+const handleConfirmUseCoupon = async () => {
+  if (!selectedOrderId.value) {
+    alert('请选择一个订单')
+    return
+  }
+
+  // 获取订单的停车场ID
+  const selectedOrder = orders.value.find(o => o.id === selectedOrderId.value)
+  if (!selectedOrder) {
+    alert('订单信息错误')
+    return
+  }
+
+  // 调用支付宝支付接口，传递优惠券ID和停车场ID
+  orderModalVisible.value = false
+  const payUrl = `http://localhost:9003/smart-parking/api/alipay/web/pay?orderId=${selectedOrderId.value}&parkingLotId=${selectedOrder.parkingLotId}&couponId=${selectedCouponId.value}`
+
+  // 先调用接口检查是否需要支付
+  try {
+    const response = await fetch(payUrl)
+    const html = await response.text()
+
+    // 如果返回的是HTML表单，说明需要支付
+    if (html.includes('form') || html.includes('alipay')) {
+      window.open(payUrl, '_blank')
+    } else {
+      // 如果返回的不是HTML，可能是免费订单或其他情况
+      await fetchOrders()
+      alert('订单已完成（免费）')
+    }
+  } catch (error) {
+    // 如果请求失败，直接打开支付页面
+    window.open(payUrl, '_blank')
+  }
+}
+
+const handleCancelOrderSelect = () => {
+  orderModalVisible.value = false
+  selectedCouponId.value = null
+  selectedOrderId.value = null
 }
 </script>
 
@@ -94,7 +189,7 @@ const handleUseCoupon = async (couponId: number) => {
   <div class="coupons">
     <div class="page-header">
       <h1>我的优惠券</h1>
-      <select v-model="statusFilter" class="status-select" @change="fetchCoupons">
+      <select v-model="statusFilter" class="status-select" @change="handleStatusFilterChange">
         <option value="">全部</option>
         <option value="available">未使用</option>
         <option value="used">已使用</option>
@@ -143,10 +238,10 @@ const handleUseCoupon = async (couponId: number) => {
         <div class="coupon-content">
           <div class="coupon-amount">
             <span class="amount-symbol">¥</span>
-            <span class="amount-value">{{ coupon.amount }}</span>
+            <span class="amount-value">{{ coupon.value }}</span>
           </div>
           <div class="coupon-condition">
-            {{ coupon.condition || '无使用条件' }}
+            {{ getConditionText(coupon.minAmount) }}
           </div>
         </div>
         
@@ -179,6 +274,47 @@ const handleUseCoupon = async (couponId: number) => {
         </div>
       </div>
     </div>
+
+    <!-- 分页 -->
+    <div v-if="coupons.length > 0" class="pagination-container">
+      <a-pagination
+        v-model:current="pagination.current"
+        v-model:pageSize="pagination.pageSize"
+        :total="pagination.total"
+        :show-size-changer="true"
+        :show-quick-jumper="true"
+        :show-total="(total: number) => `共 ${total} 条`"
+        @change="handlePageChange"
+      />
+    </div>
+
+    <!-- 订单选择弹框 -->
+    <a-modal
+      v-model:open="orderModalVisible"
+      title="选择订单"
+      @ok="handleConfirmUseCoupon"
+      @cancel="handleCancelOrderSelect"
+      ok-text="确认使用"
+      cancel-text="取消"
+    >
+      <a-spin :spinning="ordersLoading">
+        <div v-if="orders.length === 0 && !ordersLoading" class="empty-orders">
+          <p>暂无进行中的订单</p>
+        </div>
+        <a-radio-group v-else v-model:value="selectedOrderId" class="order-list">
+          <div v-for="order in orders" :key="order.id" class="order-item">
+            <a-radio :value="order.id">
+              <div class="order-info">
+                <div class="order-title">订单号: {{ order.id }}</div>
+                <div class="order-detail">停车场: {{ order.parkingLotName }}</div>
+                <div class="order-detail">车位号: {{ order.spaceNo }}</div>
+                <div class="order-detail">金额: ¥{{ order.amount?.toFixed(2) || '0.00' }}</div>
+              </div>
+            </a-radio>
+          </div>
+        </a-radio-group>
+      </a-spin>
+    </a-modal>
   </div>
 </template>
 
@@ -373,13 +509,63 @@ const handleUseCoupon = async (couponId: number) => {
   .coupons-list {
     grid-template-columns: 1fr;
   }
-  
+
   .coupon-card {
     padding: 16px;
   }
-  
+
   .amount-value {
     font-size: 28px;
   }
+}
+
+/* 订单选择弹框样式 */
+.empty-orders {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.order-item {
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 12px;
+  transition: all 0.3s;
+}
+
+.order-item:hover {
+  border-color: #1890ff;
+  background-color: #f0f7ff;
+}
+
+.order-info {
+  margin-left: 8px;
+}
+
+.order-title {
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.order-detail {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 2px;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+  padding: 20px 0;
 }
 </style>

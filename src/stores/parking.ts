@@ -83,12 +83,15 @@ export const useParkingStore = defineStore('parking', () => {
   }
 
   // 获取停车场车位状态
-  const fetchParkingLotSpaces = async (parkingLotId: number) => {
+  const fetchParkingLotSpaces = async (parkingLotId: number, current: number = 1, size: number = 10) => {
     isLoading.value = true
     try {
-      const response = await parkingApi.getParkingLotSpaces(parkingLotId)
+      const response = await parkingApi.getParkingLotSpaces(parkingLotId, current, size)
       if (response.code === 20000) {
-        parkingSpaces.value = response.data
+        parkingSpaces.value = response.data.records || []
+        total.value = response.data.total || 0
+        currentPage.value = response.data.current || 1
+        pageSize.value = response.data.size || 10
       }
     } catch (error) {
       console.error('获取车位状态失败:', error)

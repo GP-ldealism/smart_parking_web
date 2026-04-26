@@ -1,8 +1,8 @@
 import { get, post } from './index'
 
 // 获取用户优惠券列表
-export const getUserCoupons = (userId: number) => {
-  return get(`/coupon/list?userId=${userId}`)
+export const getUserCoupons = (userId: number, current: number = 1, size: number = 10) => {
+  return get(`/coupon/list?userId=${userId}&current=${current}&size=${size}`)
 }
 
 // 使用优惠券

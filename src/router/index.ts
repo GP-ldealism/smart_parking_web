@@ -19,7 +19,13 @@ const routes = [
     component: () => import('../views/RegisterView.vue'),
     meta: { requiresAuth: false }
   },
-  
+  {
+    path: '/payfail',
+    name: 'PayFail',
+    component: () => import('../views/PayFailView.vue'),
+    meta: { requiresAuth: false }
+  },
+
   // 认证路由
   {
     path: '/',
@@ -40,7 +46,7 @@ const routes = [
         component: () => import('../views/ParkingLotsView.vue')
       },
       {
-        path: 'parkingLots/:id',
+        path: 'parking-lots/:id',
         name: 'ParkingLotDetail',
         component: () => import('../views/ParkingLotDetailView.vue')
       },
@@ -57,12 +63,6 @@ const routes = [
         component: () => import('../views/OrderDetailView.vue')
       },
 
-      // 智能推荐我的车辆
-      {
-        path: 'my-vehicles',
-        name: 'MyVehicles',
-        component: () => import('../views/MyVehiclesView.vue')
-      },
       // 智能推荐
       {
         path: 'recommendations',

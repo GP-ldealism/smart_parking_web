@@ -3,7 +3,7 @@
     <div v-if="parkingStore.selectedLot" class="parking-lot-info">
       <div class="back-button">
         <router-link to="/parking-lots" class="back-link">
-          ← 返回列表
+          返回列表
         </router-link>
       </div>
       
@@ -37,29 +37,49 @@
     
     <div class="spaces-section">
       <h2>车位状态</h2>
-      <div class="spaces-grid">
-        <div 
-          v-for="space in parkingStore.parkingSpaces" 
-          :key="space.id"
-          class="space-item"
-          :class="{ 
-            'space-occupied': space.status === 0,
-            'space-free': space.status === 1
-          }"
-          @click="selectSpace(space)"
-        >
-          <div class="space-info">
-            <div class="space-no">{{ space.spaceNo }}</div>
-            <div class="space-type">{{ getSpaceTypeText(space.type) }}</div>
-            <div 
-              class="space-status"
-              :style="{ color: getSpaceStatusColor(space.status) }"
+      <a-table
+        :columns="spaceColumns"
+        :data-source="parkingStore.parkingSpaces"
+        :loading="parkingStore.isLoading"
+        row-key="id"
+        :pagination="{
+          current: parkingStore.currentPage,
+          pageSize: parkingStore.pageSize,
+          total: parkingStore.total,
+          showSizeChanger: true,
+          showQuickJumper: true,
+          showTotal: (total) => `共 ${total} 条记录`,
+          onChange: (page, pageSize) => handleSpacePageChange(page, pageSize)
+        }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'status'">
+            <a-tag :color="getSpaceStatusColor(record.status)">
+              {{ getSpaceStatusText(record.status) }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'type'">
+            {{ getSpaceTypeText(record.type) }}
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-button
+              v-if="record.status === 1"
+              type="primary"
+              size="small"
+              @click="selectSpace(record)"
             >
-              {{ getSpaceStatusText(space.status) }}
-            </div>
-          </div>
-        </div>
-      </div>
+              预订
+            </a-button>
+            <a-button
+              v-else
+              size="small"
+              disabled
+            >
+              已占用
+            </a-button>
+          </template>
+        </template>
+      </a-table>
     </div>
     
     <!-- 预订弹窗 -->
@@ -110,8 +130,34 @@ const showReserveModal = ref(false)
 
 onMounted(async () => {
   await parkingStore.fetchParkingLotDetail(parkingLotId.value)
-  await parkingStore.fetchParkingLotSpaces(parkingLotId.value)
+  await parkingStore.fetchParkingLotSpaces(parkingLotId.value, 1, 10)
 })
+
+const handleSpacePageChange = (page: number, pageSize: number) => {
+  parkingStore.fetchParkingLotSpaces(parkingLotId.value, page, pageSize)
+}
+
+const spaceColumns = [
+  {
+    title: '车位编号',
+    dataIndex: 'spaceNo',
+    key: 'spaceNo'
+  },
+  {
+    title: '车位类型',
+    dataIndex: 'type',
+    key: 'type'
+  },
+  {
+    title: '状态',
+    dataIndex: 'status',
+    key: 'status'
+  },
+  {
+    title: '操作',
+    key: 'action'
+  }
+]
 
 const getSpaceStatusText = (status: number) => {
   return status === 1 ? '空闲' : '占用'
@@ -236,59 +282,6 @@ h1 {
 .spaces-section h2 {
   margin: 0 0 20px 0;
   color: #333;
-}
-
-.spaces-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
-}
-
-.space-item {
-  border: 2px solid #e0e0e0;
-  border-radius: 8px;
-  padding: 16px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.space-item:hover {
-  transform: translateY(-2px);
-}
-
-.space-free {
-  border-color: #52c41a;
-  background-color: #f6ffed;
-}
-
-.space-free:hover {
-  border-color: #73d13d;
-  background-color: #f0fff4;
-}
-
-.space-occupied {
-  border-color: #ff4d4f;
-  background-color: #fff1f0;
-  cursor: not-allowed;
-}
-
-.space-no {
-  font-weight: bold;
-  font-size: 16px;
-  color: #333;
-  margin-bottom: 4px;
-}
-
-.space-type {
-  font-size: 12px;
-  color: #666;
-  margin-bottom: 4px;
-}
-
-.space-status {
-  font-size: 12px;
-  font-weight: 500;
 }
 
 .modal-overlay {

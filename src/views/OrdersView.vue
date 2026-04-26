@@ -95,13 +95,19 @@ const handleCancelOrder = async (order: any) => {
 }
 
 const handleCompleteOrder = async (orderId: number) => {
-  if (confirm('确定要完成这个订单吗？')) {
-    try {
-      await orderStore.completeOrder(orderId)
-      alert('订单已完成')
-    } catch (error: any) {
-      alert('完成失败: ' + (error.message || '未知错误'))
+  try {
+    // 调用完成并支付接口，获取支付URL
+    const payUrl = await orderStore.completeAndPay(orderId)
+    if (payUrl) {
+      // 有支付URL，跳转到支付宝支付页面
+      window.open(payUrl, '_blank')
+    } else {
+      // 无支付URL（免费订单），直接刷新订单列表
+      await orderStore.fetchOrders()
+      alert('订单已完成（免费）')
     }
+  } catch (error: any) {
+    alert('操作失败: ' + (error.message || '未知错误'))
   }
 }
 
@@ -170,9 +176,15 @@ const columns = [
     sorter: false
   },
   {
-    title: '金额',
+    title: '原金额',
     dataIndex: 'amount',
     key: 'amount',
+    sorter: true
+  },
+  {
+    title: '实付金额',
+    dataIndex: 'actualAmount',
+    key: 'actualAmount',
     sorter: true
   },
   {
@@ -231,6 +243,9 @@ const columns = [
         </template>
         <template v-else-if="column.key === 'amount'">
           {{ formatAmount(record.amount) }}
+        </template>
+        <template v-else-if="column.key === 'actualAmount'">
+          {{ formatAmount(record.actualAmount) }}
         </template>
         <template v-else-if="column.key === 'status'">
           <a-tag :color="getStatusColor(record.status)">
