@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { MenuFoldOutlined, MenuUnfoldOutlined, BellOutlined, UserOutlined, SettingOutlined, DownOutlined } from '@ant-design/icons-vue'
+import * as notificationApi from '../api/notification'
 
 const props = defineProps<{
   isCollapsed: boolean
@@ -13,15 +15,70 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const userStore = useUserStore();
+const unreadCount = ref(0);
+let refreshTimer: number | null = null;
 
 const toggleSidebar = () => {
   emit('toggle-sidebar')
 }
 
-const logout = () => {
-  userStore.logout();
+const logout = async () => {
+  await userStore.logout();
   router.push('/login');
 }
+
+const fetchUnreadCount = async () => {
+  if (!userStore.user) return;
+  
+  try {
+    const response = await notificationApi.getUnreadCount(userStore.user.id);
+    if (response.code === 20000) {
+      unreadCount.value = response.data;
+    }
+  } catch (error) {
+    console.error('获取未读通知数量失败:', error);
+  }
+}
+
+const handleNotificationClick = async () => {
+  if (!userStore.user || unreadCount.value === 0) {
+    router.push('/notifications');
+    return;
+  }
+  
+  try {
+    // 先获取所有未读通知的ID
+    const response = await notificationApi.getUserNotifications(userStore.user.id);
+    if (response.code === 20000 && response.data) {
+      const unreadIds = response.data
+        .filter((item: any) => !item.isRead)
+        .map((item: any) => item.id);
+      
+      if (unreadIds.length > 0) {
+        // 批量标记为已读
+        await notificationApi.batchMarkAsRead(unreadIds);
+        // 立即更新前端显示
+        unreadCount.value = 0;
+      }
+    }
+  } catch (error) {
+    console.error('标记已读失败:', error);
+  }
+  
+  router.push('/notifications');
+}
+
+onMounted(() => {
+  fetchUnreadCount();
+  // 每30秒刷新一次未读数量
+  refreshTimer = window.setInterval(fetchUnreadCount, 30000);
+});
+
+onUnmounted(() => {
+  if (refreshTimer) {
+    clearInterval(refreshTimer);
+  }
+});
 </script>
 
 <template>
@@ -44,8 +101,8 @@ const logout = () => {
     <!-- 右侧：通知和用户菜单 -->
     <div class="navbar-right">
       <!-- 通知图标 -->
-      <a-badge>
-        <a-button type="text">
+      <a-badge :count="unreadCount" :offset="[10, 0]">
+        <a-button type="text" @click="handleNotificationClick">
           <template #icon>
             <BellOutlined />
           </template>
@@ -53,7 +110,7 @@ const logout = () => {
       </a-badge>
       
       <!-- 用户下拉菜单 -->
-      <a-dropdown>
+      <a-dropdown v-if="userStore.user">
         <template #overlay>
           <a-menu>
             <a-menu-item key="1" @click="() => router.push('/user/profile')">
@@ -74,8 +131,14 @@ const logout = () => {
             </a-menu-item>
           </a-menu>
         </template>
-        <a-button type="text">
-          {{ userStore.user?.nickname || '用户001' }}
+        <a-button type="text" class="user-info-button">
+          <img 
+            v-if="userStore.user?.avatar" 
+            :src="userStore.user.avatar" 
+            alt="头像"
+            class="user-avatar"
+          />
+          <span class="user-nickname">{{ userStore.user?.nickname || '用户001' }}</span>
           <template #icon>
             <DownOutlined />
           </template>
@@ -122,6 +185,23 @@ const logout = () => {
 }
 
 :deep(.ant-dropdown-trigger) {
+  color: #333;
+}
+
+.user-info-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.user-nickname {
   color: #333;
 }
 </style>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useOrderStore } from '../stores/order'
+import { cancelOrder } from '../api/order'
+import { message } from 'ant-design-vue'
 
 const orderStore = useOrderStore()
 const statusFilter = ref('') // '', '0', '1', '2'
@@ -41,9 +43,9 @@ const getStatusText = (status: number) => {
 
 const getStatusColor = (status: number) => {
   const colorMap = {
-    0: '#faad14',
-    1: '#52c41a',
-    2: '#ff4d4f'
+    0: '#FF9800',
+    1: '#4CAF50',
+    2: '#F44336'
   }
   return colorMap[status as keyof typeof colorMap] || '#999'
 }
@@ -60,13 +62,34 @@ const formatDateTime = (dateTime: string | null | undefined) => {
   return dateTime ? new Date(dateTime).toLocaleString('zh-CN') : '-'
 }
 
-const handleCancelOrder = async (orderId: number) => {
-  if (confirm('确定要取消这个订单吗？')) {
+const handleCancelOrder = async (order: any) => {
+  const orderId = order.id
+  if (!orderId) {
+    message.error('订单ID不存在')
+    return
+  }
+
+  // 检查时间：当前时间与开始时间是否小于等于10分钟
+  const startTime = new Date(order.startTime).getTime()
+  const currentTime = new Date().getTime()
+  const timeDiffMinutes = (currentTime - startTime) / (1000 * 60)
+
+  if (timeDiffMinutes > 10) {
+    message.error('已过10分钟，无法取消订单')
+    return
+  }
+
+  if (await confirm('确定要取消这个订单吗？')) {
     try {
-      await orderStore.cancelOrder(orderId)
-      alert('订单已取消')
+      const response = await cancelOrder(orderId)
+      if (response.code === 20000) {
+        message.success('订单已取消')
+        await orderStore.fetchOrders()
+      } else {
+        message.error(response.message || '取消失败')
+      }
     } catch (error: any) {
-      alert('取消失败: ' + (error.message || '未知错误'))
+      message.error('取消失败: ' + (error.message || '未知错误'))
     }
   }
 }
@@ -81,6 +104,89 @@ const handleCompleteOrder = async (orderId: number) => {
     }
   }
 }
+
+// 表格排序变更处理
+const handleTableChange = (pagination: any, filters: any, sorter: any) => {
+  const sortField = sorter.field
+  const sortOrder = sorter.order
+
+  // 如果没有排序，清空排序参数
+  if (!sortField || !sortOrder) {
+    orderStore.fetchOrders()
+    return
+  }
+
+  // Ant Design Vue 的 sortOrder: 'ascend' | 'descend'
+  orderStore.fetchOrders(sortField, sortOrder)
+}
+
+const columns = [
+  {
+    title: '订单编号',
+    dataIndex: 'orderNo',
+    key: 'orderNo',
+    sorter: true
+  },
+  {
+    title: '停车场',
+    dataIndex: 'parkingLotId',
+    key: 'parkingLotId',
+    sorter: true
+  },
+  {
+    title: '车牌',
+    dataIndex: 'plateNumber',
+    key: 'plateNumber',
+    sorter: true
+  },
+  {
+    title: '车位',
+    dataIndex: 'spaceNo',
+    key: 'spaceNo',
+    sorter: true
+  },
+  {
+    title: '订单类型',
+    dataIndex: 'type',
+    key: 'type',
+    sorter: true
+  },
+  {
+    title: '开始时间',
+    dataIndex: 'startTime',
+    key: 'startTime',
+    sorter: true
+  },
+  {
+    title: '结束时间',
+    dataIndex: 'endTime',
+    key: 'endTime',
+    sorter: true
+  },
+  {
+    title: '时长(分钟)',
+    dataIndex: 'durationMinutes',
+    key: 'durationMinutes',
+    sorter: false
+  },
+  {
+    title: '金额',
+    dataIndex: 'amount',
+    key: 'amount',
+    sorter: true
+  },
+  {
+    title: '状态',
+    dataIndex: 'status',
+    key: 'status',
+    sorter: true
+  },
+  {
+    title: '操作',
+    key: 'action',
+    sorter: false
+  }
+]
 </script>
 
 <template>
@@ -103,68 +209,56 @@ const handleCompleteOrder = async (orderId: number) => {
       </div>
     </div>
     
-    <div class="orders-table">
-      <table>
-        <thead>
-          <tr>
-            <th>订单编号</th>
-            <th>停车场</th>
-            <th>车牌</th>
-            <th>车位</th>
-            <th>订单类型</th>
-            <th>开始时间</th>
-            <th>结束时间</th>
-            <th>时长(分钟)</th>
-            <th>金额</th>
-            <th>状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="filteredOrders.length === 0">
-            <td colspan="11" class="no-data">暂无订单记录</td>
-          </tr>
-          <tr v-for="order in filteredOrders" :key="order.id">
-            <td>{{ order.orderNo }}</td>
-            <td>{{ order.parkingLotId }}</td>
-            <td>{{ order.plateNumber || '-' }}</td>
-            <td>{{ order.spaceNo || '-' }}</td>
-            <td>{{ getOrderTypeText(order.type) }}</td>
-            <td>{{ formatDateTime(order.startTime) }}</td>
-            <td>{{ order.endTime ? formatDateTime(order.endTime) : '-' }}</td>
-            <td>{{ order.durationMinutes || '-' }}</td>
-            <td>{{ formatAmount(order.amount) }}</td>
-            <td>
-              <span 
-                class="status-badge"
-                :style="{ backgroundColor: getStatusColor(order.status) }"
-              >
-                {{ getStatusText(order.status) }}
-              </span>
-            </td>
-            <td class="order-actions">
-              <router-link :to="`/orders/${order.id}`" class="action-button view-button">
-                详情
-              </router-link>
-              <button 
-                v-if="order.status === 0"
-                class="action-button cancel-button"
-                @click="handleCancelOrder(order.id)"
-              >
-                取消
-              </button>
-              <button 
-                v-if="order.status === 0"
-                class="action-button complete-button"
-                @click="handleCompleteOrder(order.id)"
-              >
-                完成
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <a-table
+      :columns="columns"
+      :data-source="filteredOrders"
+      :loading="orderStore.isLoading"
+      row-key="id"
+      @change="handleTableChange"
+    >
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.key === 'type'">
+          {{ getOrderTypeText(record.type) }}
+        </template>
+        <template v-else-if="column.key === 'startTime'">
+          {{ formatDateTime(record.startTime) }}
+        </template>
+        <template v-else-if="column.key === 'endTime'">
+          {{ record.endTime ? formatDateTime(record.endTime) : '-' }}
+        </template>
+        <template v-else-if="column.key === 'durationMinutes'">
+          {{ record.durationMinutes || '-' }}
+        </template>
+        <template v-else-if="column.key === 'amount'">
+          {{ formatAmount(record.amount) }}
+        </template>
+        <template v-else-if="column.key === 'status'">
+          <a-tag :color="getStatusColor(record.status)">
+            {{ getStatusText(record.status) }}
+          </a-tag>
+        </template>
+        <template v-else-if="column.key === 'action'">
+          <span>
+            <a-button
+              v-if="record.status === 0"
+              type="link"
+              danger
+              @click="handleCancelOrder(record)"
+            >
+              取消
+            </a-button>
+            <a-divider type="vertical" v-if="record.status === 0" />
+            <a-button
+              v-if="record.status === 0"
+              type="link"
+              @click="handleCompleteOrder(record.id)"
+            >
+              完成
+            </a-button>
+          </span>
+        </template>
+      </template>
+    </a-table>
   </div>
 </template>
 

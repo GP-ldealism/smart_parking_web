@@ -1,7 +1,11 @@
 import { get, post, put } from './index'
 
-export const getUserOrders = (userId: number) => {
-  return get(`/parkingOrder/user?userId=${userId}`)
+export const getUserOrders = (params: {
+  userId: number
+  sortField?: string
+  sortOrder?: string
+}) => {
+  return get('/parkingOrder/user', params)
 }
 
 export const getOrderDetail = (id: number) => {

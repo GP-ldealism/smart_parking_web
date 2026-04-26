@@ -2,9 +2,18 @@ import { get, post } from '../index'
 
 export interface PaymentRecord {
   id?: number
-  orderId?: number
-  paymentNo?: string
+  orderNo?: string
+  userId?: number
+  parkingLotId?: number
+  spaceNo?: string
+  plateNumber?: string
+  type?: number
+  startTime?: string
+  endTime?: string
+  durationMinutes?: number
   amount?: number
+  status?: number
+  paymentNo?: string
   paymentMethod?: number
   paymentStatus?: number
   transactionId?: string
@@ -56,10 +65,6 @@ export const getPaymentByOrderId = (orderId: number) => {
 
 export const getUserPayments = (userId: number) => {
   return get<PaymentRecord[]>(`/payment/user?userId=${userId}`)
-}
-
-export const createPayment = (data: PaymentRecord) => {
-  return post<PaymentRecord>('/payment', data)
 }
 
 export const updatePaymentStatus = (id: number, paymentStatus: number) => {

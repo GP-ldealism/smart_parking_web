@@ -40,10 +40,10 @@ export const useParkingStore = defineStore('parking', () => {
   const delay = (ms: number = 500) => new Promise(resolve => setTimeout(resolve, ms))
 
   // 获取停车场列表
-  const fetchParkingLots = async (page: number = 1, size: number = 10) => {
+  const fetchParkingLots = async (page: number = 1, size: number = 10, sortField?: string, sortOrder?: string) => {
     isLoading.value = true
     try {
-      const response = await parkingApi.getParkingLots({ page, size })
+      const response = await parkingApi.getParkingLots({ page, size, sortField, sortOrder })
       if (response.code === 20000) {
         parkingLots.value = response.data.records || []
         total.value = response.data.total || 0

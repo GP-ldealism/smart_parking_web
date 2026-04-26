@@ -95,86 +95,81 @@ const typeOptions = [
       <p class="page-desc">设置您的停车偏好，系统将根据您的偏好为您推荐最合适的停车场</p>
     </div>
 
-    <div class="preference-card" v-loading="loading">
-      <div class="card-title">停车偏好设置</div>
+    <a-spin :spinning="loading">
+      <div class="preference-card">
+        <div class="card-title">停车偏好设置</div>
 
-      <div class="preference-form">
-        <div class="form-item">
-          <label>最大距离</label>
-          <div class="form-desc">选择您愿意前往停车的最大距离</div>
-          <div class="radio-group">
-            <div
-              v-for="option in distanceOptions"
-              :key="option.value"
-              class="radio-item"
-              :class="{ active: formState.preferDistance === option.value }"
-              @click="formState.preferDistance = option.value"
-            >
-              {{ option.label }}
-            </div>
-          </div>
-        </div>
+        <a-form layout="vertical">
+          <a-form-item label="最大距离">
+            <div class="form-desc">选择您愿意前往停车的最大距离</div>
+            <a-radio-group v-model:value="formState.preferDistance">
+              <a-radio-button
+                v-for="option in distanceOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </a-radio-button>
+            </a-radio-group>
+          </a-form-item>
 
-        <div class="form-item">
-          <label>推荐策略</label>
-          <div class="form-desc">选择停车场的推荐优先级</div>
-          <div class="radio-group">
-            <div
-              v-for="option in priceOptions"
-              :key="option.value"
-              class="radio-item"
-              :class="{ active: formState.preferPrice === option.value }"
-              @click="formState.preferPrice = option.value"
-            >
-              {{ option.label }}
-            </div>
-          </div>
-        </div>
+          <a-form-item label="推荐策略">
+            <div class="form-desc">选择停车场的推荐优先级</div>
+            <a-radio-group v-model:value="formState.preferPrice">
+              <a-radio-button
+                v-for="option in priceOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </a-radio-button>
+            </a-radio-group>
+          </a-form-item>
 
-        <div class="form-item">
-          <label>车位类型偏好</label>
-          <div class="form-desc">选择您偏好的车位类型</div>
-          <div class="radio-group">
-            <div
-              v-for="option in typeOptions"
-              :key="option.value"
-              class="radio-item"
-              :class="{ active: formState.preferType === option.value }"
-              @click="formState.preferType = option.value"
-            >
-              {{ option.label }}
-            </div>
-          </div>
-        </div>
+          <a-form-item label="车位类型偏好">
+            <div class="form-desc">选择您偏好的车位类型</div>
+            <a-radio-group v-model:value="formState.preferType">
+              <a-radio-button
+                v-for="option in typeOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </a-radio-button>
+            </a-radio-group>
+          </a-form-item>
 
-        <div class="form-actions">
-          <button class="reset-btn" @click="handleReset">重置</button>
-          <button class="submit-btn" @click="handleSubmit" :disabled="saving">
-            {{ saving ? '保存中...' : '保存设置' }}
-          </button>
-        </div>
+          <a-form-item>
+            <a-space>
+              <a-button @click="handleReset">重置</a-button>
+              <a-button type="primary" @click="handleSubmit" :loading="saving">
+                保存设置
+              </a-button>
+            </a-space>
+          </a-form-item>
+        </a-form>
       </div>
-    </div>
+    </a-spin>
 
     <div class="info-card">
       <div class="card-title">偏好说明</div>
       <div class="info-list">
         <div class="info-item">
-          <span class="info-icon">📍</span>
+          <span class="info-icon"></span>
           <div class="info-content">
             <div class="info-label">最大距离</div>
             <div class="info-desc">系统只会为您推荐在此距离范围内的停车场</div>
           </div>
         </div>
         <div class="info-item">
-          <span class="info-icon">💰</span>
+          <span class="info-icon"></span>
           <div class="info-content">
             <div class="info-label">推荐策略</div>
             <div class="info-desc">便宜优先：优先推荐费率较低的停车场<br/>距离优先：优先推荐距离较近的停车场</div>
           </div>
         </div>
         <div class="info-item">
-          <span class="info-icon">🚗</span>
+          <span class="info-icon"></span>
           <div class="info-content">
             <div class="info-label">车位类型</div>
             <div class="info-desc">根据您的车型选择合适的车位类型，如需充电桩可选择新能源车位</div>
@@ -267,14 +262,14 @@ const typeOptions = [
 }
 
 .radio-item:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: #00C8CF;
+  color: #00C8CF;
 }
 
 .radio-item.active {
-  border-color: #1890ff;
+  border-color: #00C8CF;
   background-color: #e6f7ff;
-  color: #1890ff;
+  color: #00C8CF;
   font-weight: 500;
 }
 
@@ -306,7 +301,7 @@ const typeOptions = [
 .submit-btn {
   padding: 10px 24px;
   border: none;
-  background: linear-gradient(135deg, #1890ff 0%, #40a9ff 100%);
+  background: linear-gradient(135deg, #00C8CF 0%, #009A9F 100%);
   border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
@@ -316,8 +311,8 @@ const typeOptions = [
 }
 
 .submit-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%);
-  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.3);
+  background: linear-gradient(135deg, #009A9F 0%, #00C8CF 100%);
+  box-shadow: 0 4px 12px rgba(0, 200, 207, 0.3);
 }
 
 .submit-btn:disabled {

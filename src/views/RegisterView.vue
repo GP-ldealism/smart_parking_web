@@ -78,13 +78,19 @@ const handleRegister = async () => {
   }
 }
 
+const handleKeyPress = (event: KeyboardEvent) => {
+  if (event.key === 'Enter') {
+    handleRegister()
+  }
+}
+
 const goToLogin = () => {
   router.push('/login')
 }
 </script>
 
 <template>
-  <div class="register-container">
+  <div class="register-container" @keyup="handleKeyPress">
     <div class="register-form">
       <h2>智慧云停车平台</h2>
       <p class="subtitle">用户注册</p>
@@ -170,7 +176,7 @@ const goToLogin = () => {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f2ac51 0%, #f5c57c 100%);
+  background: linear-gradient(135deg, #00C8CF 0%, #009A9F 100%);
 }
 
 .register-form {
@@ -225,8 +231,8 @@ input {
 
 input:focus {
   outline: none;
-  border-color: #f2ac51;
-  box-shadow: 0 0 0 2px rgba(242, 172, 81, 0.2);
+  border-color: #00C8CF;
+  box-shadow: 0 0 0 2px rgba(0, 200, 207, 0.2);
 }
 
 input:disabled {
@@ -237,7 +243,7 @@ input:disabled {
 .register-button {
   width: 100%;
   padding: 12px;
-  background-color: #f2ac51;
+  background-color: #00C8CF;
   color: white;
   border: none;
   border-radius: 6px;
@@ -248,7 +254,7 @@ input:disabled {
 }
 
 .register-button:hover:not(:disabled) {
-  background-color: #f5c57c;
+  background-color: #009A9F;
 }
 
 .register-button:disabled {
@@ -263,7 +269,7 @@ input:disabled {
 }
 
 .login-link a {
-  color: #f2ac51;
+  color: #00C8CF;
   text-decoration: none;
 }
 

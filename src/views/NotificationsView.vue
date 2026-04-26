@@ -144,18 +144,18 @@ const getNotificationTypeText = (type: number) => {
     </div>
     
     <div v-if="isLoading" class="loading-state">
-      <div class="loading-icon">🔄</div>
+      <div class="loading-icon"></div>
       <p>正在加载通知...</p>
     </div>
-    
+
     <div v-else-if="errorMessage" class="error-state">
-      <div class="error-icon">❌</div>
+      <div class="error-icon"></div>
       <p>{{ errorMessage }}</p>
       <button class="retry-button" @click="fetchNotifications">重新加载</button>
     </div>
-    
+
     <div v-else-if="notifications.length === 0" class="empty-state">
-      <div class="empty-icon">📭</div>
+      <div class="empty-icon"></div>
       <h3>暂无通知</h3>
       <p>暂时没有新消息</p>
     </div>
@@ -170,11 +170,7 @@ const getNotificationTypeText = (type: number) => {
       >
         <div class="notification-icon">
           <span v-if="notification.isRead === 0" class="unread-dot"></span>
-          <span class="icon">{{ 
-            notification.type === 0 ? '📢' : 
-            notification.type === 1 ? '📋' : 
-            notification.type === 2 ? '🎫' : '🎉' 
-          }}</span>
+          <span class="icon"></span>
         </div>
         
         <div class="notification-content">

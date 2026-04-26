@@ -3,6 +3,10 @@ import { ref, onMounted } from 'vue'
 import { useUserStore } from '../stores/user'
 import { useParkingStore } from '../stores/parking'
 import { useOrderStore } from '../stores/order'
+import orderIcon from '../assets/订单.png'
+import parkingIcon from '../assets/停车场.png'
+import carIcon from '../assets/汽车.png'
+import completedIcon from '../assets/已完成.png'
 
 const userStore = useUserStore()
 const parkingStore = useParkingStore()
@@ -82,9 +86,9 @@ const getStatusText = (status: number) => {
 
 const getStatusColor = (status: number) => {
   const colorMap = {
-    0: '#faad14',
-    1: '#52c41a',
-    2: '#ff4d4f'
+    0: '#FF9800',
+    1: '#4CAF50',
+    2: '#F44336'
   }
   return colorMap[status as keyof typeof colorMap] || '#999'
 }
@@ -101,7 +105,9 @@ const getStatusColor = (status: number) => {
     <!-- 统计卡片 -->
     <div class="stats-cards">
       <div class="stat-card">
-        <div class="stat-icon order-icon">📋</div>
+        <div class="stat-icon order-icon">
+          <img :src="orderIcon" alt="订单" />
+        </div>
         <div class="stat-content">
           <div class="stat-number">{{ orderStats.total }}</div>
           <div class="stat-label">总订单数</div>
@@ -109,7 +115,9 @@ const getStatusColor = (status: number) => {
       </div>
       
       <div class="stat-card">
-        <div class="stat-icon parking-icon">🅿️</div>
+        <div class="stat-icon parking-icon">
+          <img :src="parkingIcon" alt="停车场" />
+        </div>
         <div class="stat-content">
           <div class="stat-number">{{ parkingStats.totalLots }}</div>
           <div class="stat-label">停车场数</div>
@@ -117,7 +125,9 @@ const getStatusColor = (status: number) => {
       </div>
       
       <div class="stat-card">
-        <div class="stat-icon space-icon">🚗</div>
+        <div class="stat-icon space-icon">
+          <img :src="carIcon" alt="汽车" />
+        </div>
         <div class="stat-content">
           <div class="stat-number">{{ parkingStats.freeSpaces }}</div>
           <div class="stat-label">空闲车位</div>
@@ -125,7 +135,9 @@ const getStatusColor = (status: number) => {
       </div>
       
       <div class="stat-card">
-        <div class="stat-icon status-icon">✅</div>
+        <div class="stat-icon status-icon">
+          <img :src="completedIcon" alt="已完成" />
+        </div>
         <div class="stat-content">
           <div class="stat-number">{{ orderStats.completed }}</div>
           <div class="stat-label">已完成订单</div>
@@ -188,45 +200,6 @@ const getStatusColor = (status: number) => {
         </table>
       </div>
     </div>
-    
-    <!-- 停车场状态 -->
-    <div class="parking-status">
-      <h2>停车场状态</h2>
-      <div class="parking-lots-grid">
-        <div 
-          v-for="lot in parkingStore.parkingLots" 
-          :key="lot.id"
-          class="parking-lot-card"
-        >
-          <h3>{{ lot.name }}</h3>
-          <div class="parking-lot-info">
-            <div class="info-item">
-              <span class="info-label">地址：</span>
-              <span class="info-value">{{ lot.address }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">总车位：</span>
-              <span class="info-value">{{ lot.totalSpace }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">空闲车位：</span>
-              <span class="info-value" :class="{ 'free-spaces': lot.freeSpace > 0 }">
-                {{ lot.freeSpace }}
-              </span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">收费标准：</span>
-              <span class="info-value">{{ lot.rate }}元/小时</span>
-            </div>
-          </div>
-          <div class="parking-lot-actions">
-            <router-link :to="`/parking-lots/${lot.id}`" class="action-button">
-              查看详情
-            </router-link>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -237,7 +210,7 @@ const getStatusColor = (status: number) => {
 }
 
 .welcome-section {
-  background: linear-gradient(135deg, #f2ac51 0%, #f5c57c 100%);
+  background: linear-gradient(135deg, #00C8CF 0%, #009A9F 100%);
   color: white;
   padding: 40px;
   border-radius: 12px;
@@ -272,7 +245,17 @@ const getStatusColor = (status: number) => {
 }
 
 .stat-icon {
-  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .stat-content {
@@ -319,7 +302,7 @@ const getStatusColor = (status: number) => {
 .order-stat-value {
   font-size: 36px;
   font-weight: bold;
-  color: #f2ac51;
+  color: #00C8CF;
 }
 
 .order-stat-label {
@@ -327,8 +310,7 @@ const getStatusColor = (status: number) => {
   margin-top: 8px;
 }
 
-.recent-orders,
-.parking-status {
+.recent-orders {
   background: white;
   padding: 24px;
   border-radius: 12px;
@@ -336,8 +318,7 @@ const getStatusColor = (status: number) => {
   margin-bottom: 30px;
 }
 
-.recent-orders h2,
-.parking-status h2 {
+.recent-orders h2 {
   margin: 0 0 20px 0;
   color: #333;
 }
@@ -411,7 +392,7 @@ const getStatusColor = (status: number) => {
 }
 
 .free-spaces {
-  color: #52c41a;
+  color: #4CAF50;
   font-weight: 500;
 }
 
@@ -421,7 +402,7 @@ const getStatusColor = (status: number) => {
 }
 
 .action-button {
-  background-color: #1890ff;
+  background-color: #00C8CF;
   color: white;
   padding: 8px 16px;
   border-radius: 6px;
@@ -431,6 +412,6 @@ const getStatusColor = (status: number) => {
 }
 
 .action-button:hover {
-  background-color: #40a9ff;
+  background-color: #009A9F;
 }
 </style>

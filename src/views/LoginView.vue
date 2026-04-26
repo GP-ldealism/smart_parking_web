@@ -30,13 +30,19 @@ const handleLogin = async () => {
   }
 }
 
+const handleKeyPress = (event: KeyboardEvent) => {
+  if (event.key === 'Enter') {
+    handleLogin()
+  }
+}
+
 const goToRegister = () => {
   router.push('/register')
 }
 </script>
 
 <template>
-  <div class="login-container">
+  <div class="login-container" @keyup="handleKeyPress">
     <div class="login-form">
       <h2>智慧云停车平台</h2>
       <p class="subtitle">欢迎登录</p>
@@ -79,14 +85,6 @@ const goToRegister = () => {
         还没有账号？
         <a href="javascript:void(0)" @click="goToRegister">立即注册</a>
       </div>
-      
-      <!-- 测试账号信息 -->
-      <div class="test-accounts">
-        <h4>测试账号</h4>
-        <div>管理员: admin / admin123</div>
-        <div>普通用户: user001 / 123456</div>
-        <div>普通用户: user002 / 123456</div>
-      </div>
     </div>
   </div>
 </template>
@@ -97,7 +95,7 @@ const goToRegister = () => {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f2ac51 0%, #f5c57c 100%);
+  background: linear-gradient(135deg, #00C8CF 0%, #009A9F 100%);
 }
 
 .login-form {
@@ -152,8 +150,8 @@ input {
 
 input:focus {
   outline: none;
-  border-color: #f2ac51;
-  box-shadow: 0 0 0 2px rgba(242, 172, 81, 0.2);
+  border-color: #00C8CF;
+  box-shadow: 0 0 0 2px rgba(0, 200, 207, 0.2);
 }
 
 input:disabled {
@@ -164,7 +162,7 @@ input:disabled {
 .login-button {
   width: 100%;
   padding: 12px;
-  background-color: #f2ac51;
+  background-color: #00C8CF;
   color: white;
   border: none;
   border-radius: 6px;
@@ -175,7 +173,7 @@ input:disabled {
 }
 
 .login-button:hover:not(:disabled) {
-  background-color: #f5c57c;
+  background-color: #009A9F;
 }
 
 .login-button:disabled {
@@ -190,31 +188,11 @@ input:disabled {
 }
 
 .register-link a {
-  color: #f2ac51;
+  color: #00C8CF;
   text-decoration: none;
 }
 
 .register-link a:hover {
   text-decoration: underline;
-}
-
-.test-accounts {
-  margin-top: 30px;
-  padding: 20px;
-  background-color: #f5f7fa;
-  border-radius: 8px;
-  border-left: 4px solid #f2ac51;
-}
-
-.test-accounts h4 {
-  margin: 0 0 10px 0;
-  color: #333;
-  font-size: 14px;
-}
-
-.test-accounts div {
-  font-size: 13px;
-  color: #666;
-  margin-bottom: 5px;
 }
 </style>

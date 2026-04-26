@@ -4,9 +4,11 @@ import { useParkingStore } from '../stores/parking'
 import * as predictionApi from '../api/prediction'
 
 const parkingStore = useParkingStore()
-const selectedParkingLot = ref(null)
+const selectedParkingLot = ref<number | null>(null)
 const predictions = ref([])
-const bestTime = ref(null)
+const bestTimes = ref([])
+const ensemblePrediction = ref(null)
+const predictionSummary = ref([])
 const isLoading = ref(false)
 const errorMessage = ref('')
 
@@ -14,26 +16,38 @@ onMounted(async () => {
   await parkingStore.fetchParkingLots()
 })
 
-const handleParkingLotChange = async (parkingLotId) => {
+const handleParkingLotChange = async (parkingLotId: number) => {
   selectedParkingLot.value = parkingLotId
   await fetchPredictions(parkingLotId)
 }
 
-const fetchPredictions = async (parkingLotId) => {
+const fetchPredictions = async (parkingLotId: number) => {
   isLoading.value = true
   errorMessage.value = ''
   
   try {
-    // 获取预测概览
+    // 获取24小时预测
     const overviewResponse = await predictionApi.getPredictionOverview(parkingLotId)
-    if (overviewResponse.code === 0) {
-      predictions.value = overviewResponse.data
+    if (overviewResponse.code === 20000) {
+      predictions.value = overviewResponse.data || []
     }
     
     // 获取最佳停车时间
     const bestTimeResponse = await predictionApi.getBestTime(parkingLotId)
-    if (bestTimeResponse.code === 0) {
-      bestTime.value = bestTimeResponse.data
+    if (bestTimeResponse.code === 20000) {
+      bestTimes.value = bestTimeResponse.data || []
+    }
+    
+    // 获取集成预测
+    const ensembleResponse = await predictionApi.getEnsemblePrediction(parkingLotId, 24)
+    if (ensembleResponse.code === 20000) {
+      ensemblePrediction.value = ensembleResponse.data
+    }
+    
+    // 获取预测摘要
+    const summaryResponse = await predictionApi.getPredictionSummary(parkingLotId)
+    if (summaryResponse.code === 20000) {
+      predictionSummary.value = summaryResponse.data || []
     }
   } catch (error: any) {
     console.error('获取预测数据失败:', error)
@@ -43,29 +57,25 @@ const fetchPredictions = async (parkingLotId) => {
   }
 }
 
-const getOccupancyColor = (rate) => {
-  if (rate < 30) return '#52c41a' // 绿色
-  if (rate < 70) return '#faad14' // 黄色
-  return '#ff4d4f' // 红色
+const getOccupancyColor = (rate: number) => {
+  if (rate < 30) return '#4CAF50' // 绿色
+  if (rate < 70) return '#FF9800' // 黄色
+  return '#F44336' // 红色
 }
 
-const formatTime = (time) => {
+const formatTime = (time: string) => {
   const date = new Date(time)
   return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
-const formatDate = (time) => {
+const formatDate = (time: string) => {
   const date = new Date(time)
   return date.toLocaleDateString('zh-CN')
 }
 
-const getBestTimeText = () => {
-  if (!bestTime.value) return ''
-  
-  const startTime = new Date(bestTime.value.startTime)
-  const endTime = new Date(bestTime.value.endTime)
-  
-  return `${formatDate(startTime)} ${formatTime(startTime)} - ${formatTime(endTime)}`
+const formatDateTime = (time: string) => {
+  const date = new Date(time)
+  return date.toLocaleString('zh-CN')
 }
 </script>
 
@@ -92,16 +102,16 @@ const getBestTimeText = () => {
     </div>
     
     <div v-if="isLoading" class="loading-state">
-      <div class="loading-icon">📈</div>
+      <div class="loading-icon"></div>
       <p>正在加载预测数据...</p>
     </div>
-    
+
     <div v-else-if="errorMessage" class="error-state">
-      <div class="error-icon">❌</div>
+      <div class="error-icon"></div>
       <p>{{ errorMessage }}</p>
-      <button 
+      <button
         v-if="selectedParkingLot"
-        class="retry-button" 
+        class="retry-button"
         @click="fetchPredictions(selectedParkingLot)"
       >
         重新加载
@@ -109,28 +119,49 @@ const getBestTimeText = () => {
     </div>
     
     <div v-else-if="!selectedParkingLot" class="empty-state">
-      <div class="empty-icon">📊</div>
+      <div class="empty-icon"></div>
       <h3>请选择停车场</h3>
       <p>选择一个停车场查看预测分析</p>
     </div>
-    
+
     <div v-else-if="predictions.length === 0" class="empty-state">
-      <div class="empty-icon">📉</div>
+      <div class="empty-icon"></div>
       <h3>暂无预测数据</h3>
       <p>该停车场暂无预测数据</p>
     </div>
-    
+
     <div v-else class="predictions-content">
       <!-- 最佳停车时间 -->
-      <div v-if="bestTime" class="best-time-card">
+      <div v-if="bestTimes.length > 0" class="best-time-card">
         <div class="best-time-header">
-          <div class="best-time-icon">⭐</div>
-          <h3>最佳停车时间</h3>
+          <div class="best-time-icon"></div>
+          <h3>最佳停车时间推荐</h3>
         </div>
-        <div class="best-time-info">
-          <div class="best-time-text">{{ getBestTimeText() }}</div>
-          <div class="best-time-desc">
-            预计占用率：{{ bestTime.occupancyRate.toFixed(1) }}%
+        <div class="best-time-list">
+          <div 
+            v-for="(bestTime, index) in bestTimes" 
+            :key="index"
+            class="best-time-item"
+          >
+            <div class="best-time-text">{{ formatDateTime(bestTime.predictTime) }}</div>
+            <div class="best-time-desc">
+              预计占用率：{{ bestTime.occupancyRate.toFixed(1) }}%
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 预测摘要 -->
+      <div v-if="predictionSummary.length > 0" class="summary-card">
+        <h3>预测摘要</h3>
+        <div class="summary-grid">
+          <div 
+            v-for="(item, index) in predictionSummary" 
+            :key="index"
+            class="summary-item"
+          >
+            <div class="summary-label">{{ item.label || '指标' }}</div>
+            <div class="summary-value">{{ item.value || '-' }}</div>
           </div>
         </div>
       </div>
@@ -141,7 +172,7 @@ const getBestTimeText = () => {
         <div class="chart-container">
           <div 
             v-for="(prediction, index) in predictions" 
-            :key="index"
+            :key="prediction.id || index"
             class="chart-bar"
             :style="{ 
               height: `${prediction.occupancyRate}%`,
@@ -169,7 +200,7 @@ const getBestTimeText = () => {
           <tbody>
             <tr 
               v-for="(prediction, index) in predictions" 
-              :key="index"
+              :key="prediction.id || index"
               :class="{ 
                 'low-occupancy': prediction.occupancyRate < 30,
                 'medium-occupancy': prediction.occupancyRate >= 30 && prediction.occupancyRate < 70,
@@ -269,19 +300,18 @@ const getBestTimeText = () => {
 }
 
 .best-time-card {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #00C8CF 0%, #009A9F 100%);
   color: white;
   padding: 24px;
   border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
+  margin-bottom: 30px;
 }
 
 .best-time-header {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 20px;
 }
 
 .best-time-icon {
@@ -293,19 +323,67 @@ const getBestTimeText = () => {
   font-size: 18px;
 }
 
-.best-time-info {
-  flex: 1;
+.best-time-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.best-time-item {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 12px 16px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .best-time-text {
-  font-size: 18px;
-  font-weight: bold;
-  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 .best-time-desc {
   font-size: 14px;
   opacity: 0.9;
+}
+
+.summary-card {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 30px;
+}
+
+.summary-card h3 {
+  margin: 0 0 20px 0;
+  color: #333;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.summary-item {
+  background: #f5f7fa;
+  padding: 16px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.summary-label {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.summary-value {
+  font-size: 20px;
+  font-weight: bold;
+  color: #333;
 }
 
 .prediction-chart,

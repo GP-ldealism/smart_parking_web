@@ -24,16 +24,16 @@ export const useOrderStore = defineStore('order', () => {
   const isLoading = ref(false)
 
   // 获取用户订单列表
-  const fetchOrders = async (params?: {
-    page?: number
-    size?: number
-    status?: number
-  }) => {
+  const fetchOrders = async (sortField?: string, sortOrder?: string) => {
     isLoading.value = true
     try {
       const userStore = useUserStore()
       if (userStore.user) {
-        const response = await orderApi.getUserOrders(userStore.user.id)
+        const response = await orderApi.getUserOrders({
+          userId: userStore.user.id,
+          sortField,
+          sortOrder
+        })
         if (response.code === 20000) {
           orders.value = response.data
         }

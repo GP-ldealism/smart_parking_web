@@ -103,18 +103,18 @@ const handleUseCoupon = async (couponId: number) => {
     </div>
     
     <div v-if="isLoading" class="loading-state">
-      <div class="loading-icon">🔄</div>
+      <div class="loading-icon"></div>
       <p>正在加载优惠券...</p>
     </div>
-    
+
     <div v-else-if="errorMessage" class="error-state">
-      <div class="error-icon">❌</div>
+      <div class="error-icon"></div>
       <p>{{ errorMessage }}</p>
       <button class="retry-button" @click="fetchCoupons">重新加载</button>
     </div>
-    
+
     <div v-else-if="coupons.length === 0" class="empty-state">
-      <div class="empty-icon">🎫</div>
+      <div class="empty-icon"></div>
       <h3>暂无优惠券</h3>
       <p>快去领取优惠券吧</p>
     </div>

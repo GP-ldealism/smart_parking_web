@@ -14,5 +14,13 @@ export const getPredictionAtTime = (params: {
 }
 
 export const getBestTime = (parkingLotId: number) => {
-  return get(`/prediction/parkingLot/${parkingLotId}/bestTime`)
+  return get(`/prediction/parking-lot/${parkingLotId}/best-time`)
+}
+
+export const getEnsemblePrediction = (parkingLotId: number, hours: number = 24) => {
+  return get(`/prediction/algorithm/${parkingLotId}/ensemble`, { hours })
+}
+
+export const getPredictionSummary = (parkingLotId: number) => {
+  return get(`/prediction/algorithm/${parkingLotId}/summary`)
 }

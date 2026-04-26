@@ -3,6 +3,8 @@ import { get, post } from './index'
 export const getParkingLots = (params?: {
   page?: number
   size?: number
+  sortField?: string
+  sortOrder?: string
 }) => {
   return get('/parkingLot/list', params)
 }

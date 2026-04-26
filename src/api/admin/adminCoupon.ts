@@ -80,3 +80,19 @@ export const getUserAvailableCoupons = (userId: number) => {
 export const getCouponStats = () => {
   return get<CouponStats>('/coupon/admin/statistics')
 }
+
+export interface CouponPushDTO {
+  name: string
+  type: number
+  value: number
+  minAmount: number
+  startTime: string
+  endTime: string
+  code?: string
+  pushScope: number
+  userIds?: number[]
+}
+
+export const pushCoupon = (data: CouponPushDTO) => {
+  return post<void>('/coupon/push', data)
+}

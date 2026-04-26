@@ -54,5 +54,5 @@ export const deleteParkingLot = (id: number) => {
 }
 
 export const updateParkingLotStatus = (id: number, status: number) => {
-  return put<void>(`/parkingLot/${id}/status`, { status })
+  return put<void>(`/parkingLot/${id}/status?status=${status}`)
 }

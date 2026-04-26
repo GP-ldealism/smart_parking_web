@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useUserStore } from '../stores/user';
-import {updateUserInfo} from '../api/user';
+import { useUserStore } from '../stores/user'
+import { updateUserInfo } from '../api/user'
+import { message } from 'ant-design-vue'
 
-const userStore = useUserStore()
-const isLoading = ref(false)
-const isEditing = ref(false)
-const errorMessage = ref('')
-const successMessage = ref('')
+const userStore = useUserStore();
+const isLoading = ref(false);
+const isEditing = ref(false);
 
 const formData = ref({
   nickname: '',
@@ -45,40 +44,20 @@ const handleCancel = () => {
 
 const handleSave = async () => {
   isLoading.value = true
-  errorMessage.value = ''
-  successMessage.value = ''
   
   try {
-    // 这里应该调用更新用户信息的API
-    // const response = await userApi.updateUserProfile(formData.value)
-    
-    // 模拟更新成功
-    // userStore.user = {
-    //   ...userStore.user,
-    //   nickname: formData.value.nickname,
-    //   phone: formData.value.phone,
-    //   email: formData.value.email,
-    //   avatar: formData.value.avatar
-    // }
-    const response = await updateUserInfo(userStore.user?.id, formData.value);
+    const response = await updateUserInfo(userStore.user?.id, formData.value)
     userStore.user = {
-          ...userStore.user,
+      ...userStore.user,
       nickname: formData.value.nickname,
-      phone: formData.value.phone,
-    //   email: formData.value.email,
-    //   avatar: formData.value.avatar
+      phone: formData.value.phone
     }
     
     isEditing.value = false
-    successMessage.value = '个人资料更新成功'
-    
-    // 3秒后清除成功消息
-    setTimeout(() => {
-      successMessage.value = ''
-    }, 3000)
+    message.success('个人资料更新成功')
   } catch (error: any) {
     console.error('更新失败:', error)
-    errorMessage.value = error.message || '更新失败，请稍后重试'
+    message.error(error.message || '更新失败，请稍后重试')
   } finally {
     isLoading.value = false
   }
@@ -98,7 +77,11 @@ const getStatusText = (status: number) => {
 }
 
 const getStatusColor = (status: number) => {
-  return status === 0 ? '#52c41a' : '#ff4d4f'
+  return status === 0 ? '#4CAF50' : '#F44336'
+}
+
+const getStatusTagColor = (status: number) => {
+  return status === 0 ? 'green' : 'red'
 }
 </script>
 
@@ -106,23 +89,20 @@ const getStatusColor = (status: number) => {
   <div class="user-profile">
     <div class="page-header">
       <h1>个人资料</h1>
-      <button 
+      <a-button 
         v-if="!isEditing"
-        class="action-button edit-button"
+        type="primary"
         @click="handleEdit"
       >
         编辑资料
-      </button>
+      </a-button>
     </div>
     
-    <div v-if="!userStore.user" class="empty-state">
-      <div class="empty-icon">👤</div>
-      <h3>请先登录</h3>
-      <p>登录后才能查看个人资料</p>
-      <router-link to="/login" class="action-button">
-        去登录
+    <a-empty v-if="!userStore.user" description="请先登录">
+      <router-link to="/login">
+        <a-button type="primary">去登录</a-button>
       </router-link>
-    </div>
+    </a-empty>
     
     <div v-else class="profile-card">
       <div class="profile-header">
@@ -145,88 +125,55 @@ const getStatusColor = (status: number) => {
         </div>
       </div>
       
-      <div class="profile-content">
-        <div class="form-group">
-          <label class="form-label">用户名</label>
-          <div class="form-value">{{ userStore.user.username }}</div>
-        </div>
+      <a-form class="profile-content">
+        <a-form-item label="用户名">
+          <span>{{ userStore.user.username }}</span>
+        </a-form-item>
         
-        <div class="form-group">
-          <label class="form-label">昵称</label>
-          <input
+        <a-form-item label="昵称">
+          <a-input
             v-if="isEditing"
-            v-model="formData.nickname"
-            type="text"
-            class="form-input"
+            v-model:value="formData.nickname"
             placeholder="请输入昵称"
           />
-          <div v-else class="form-value">{{ formData.nickname || '未设置' }}</div>
-        </div>
+          <span v-else>{{ formData.nickname || '未设置' }}</span>
+        </a-form-item>
         
-        <div class="form-group">
-          <label class="form-label">手机号码</label>
-          <input
+        <a-form-item label="手机号码">
+          <a-input
             v-if="isEditing"
-            v-model="formData.phone"
-            type="tel"
-            class="form-input"
+            v-model:value="formData.phone"
             placeholder="请输入手机号码"
           />
-          <div v-else class="form-value">{{ formData.phone || '未设置' }}</div>
-        </div>
+          <span v-else>{{ formData.phone || '未设置' }}</span>
+        </a-form-item>
         
-        <div class="form-group">
-          <label class="form-label">邮箱</label>
-          <input
+        <a-form-item label="邮箱">
+          <a-input
             v-if="isEditing"
-            v-model="formData.email"
-            type="email"
-            class="form-input"
+            v-model:value="formData.email"
             placeholder="请输入邮箱"
           />
-          <div v-else class="form-value">{{ formData.email || '未设置' }}</div>
-        </div>
+          <span v-else>{{ formData.email || '未设置' }}</span>
+        </a-form-item>
         
-        <div class="form-group">
-          <label class="form-label">注册时间</label>
-          <div class="form-value">{{ new Date(userStore.user.create_time).toLocaleString('zh-CN') }}</div>
-        </div>
+        <a-form-item label="注册时间">
+          <span>{{ userStore.user.createTime ? new Date(userStore.user.createTime).toLocaleDateString('zh-CN') : '未知' }}</span>
+        </a-form-item>
         
-        <div class="form-group">
-          <label class="form-label">账户状态</label>
-          <span 
-            class="status-badge"
-            :style="{ backgroundColor: getStatusColor(userStore.user.status || 0) }"
-          >
+        <a-form-item label="账户状态">
+          <a-tag :color="getStatusTagColor(userStore.user.status || 0)">
             {{ getStatusText(userStore.user.status || 0) }}
-          </span>
-        </div>
-      </div>
+          </a-tag>
+        </a-form-item>
+      </a-form>
       
       <div v-if="isEditing" class="form-actions">
-        <button 
-          class="action-button cancel-button"
-          @click="handleCancel"
-          :disabled="isLoading"
-        >
-          取消
-        </button>
-        <button 
-          class="action-button save-button"
-          @click="handleSave"
-          :disabled="isLoading"
-        >
-          {{ isLoading ? '保存中...' : '保存' }}
-        </button>
+        <a-space>
+          <a-button @click="handleCancel" :disabled="isLoading">取消</a-button>
+          <a-button type="primary" @click="handleSave" :loading="isLoading">保存</a-button>
+        </a-space>
       </div>
-    </div>
-    
-    <div v-if="errorMessage" class="error-message">
-      {{ errorMessage }}
-    </div>
-    
-    <div v-if="successMessage" class="success-message">
-      {{ successMessage }}
     </div>
   </div>
 </template>
@@ -262,12 +209,12 @@ const getStatusColor = (status: number) => {
 }
 
 .edit-button {
-  background-color: #f2ac51;
+  background-color: #00C8CF;
   color: white;
 }
 
 .edit-button:hover {
-  background-color: #f5c57c;
+  background-color: #009A9F;
 }
 
 .empty-state {

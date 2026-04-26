@@ -5,50 +5,30 @@
     mode="inline"
     :theme="props.isCollapsed ? 'dark' : 'light'"
     :style="{ height: '100%', borderRight: 0 }"
+    :items="menuItemsWithIcons"
     @click="handleMenuClick"
-  >
-    <template v-for="item in menuItems" :key="item.key">
-      <a-menu-item v-if="!item.children" :key="item.key">
-        <template #icon>
-          <component :is="iconComponents[item.icon as keyof typeof iconComponents]" />
-        </template>
-        {{ item.label }}
-      </a-menu-item>
-      <a-sub-menu v-else :key="item.key">
-        <template #icon>
-          <component :is="iconComponents[item.icon as keyof typeof iconComponents]" />
-        </template>
-        <template #title>{{ item.label }}</template>
-        <a-menu-item 
-          v-for="child in item.children" 
-          :key="child.key"
-        >
-          {{ child.label }}
-        </a-menu-item>
-      </a-sub-menu>
-    </template>
-  </a-menu>
+  />
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../stores/user'
-import { 
-  DashboardOutlined, 
-  EnvironmentOutlined, 
-  FileTextOutlined, 
-  BulbOutlined, 
+import {
+  DashboardOutlined,
+  EnvironmentOutlined,
+  FileTextOutlined,
+  BulbOutlined,
   LineChartOutlined,
   GiftOutlined,
   NotificationOutlined,
-  CreditCardOutlined,
   UserOutlined,
   SettingOutlined,
   TeamOutlined,
   BookOutlined,
   HistoryOutlined,
-  SecurityScanOutlined
+  SecurityScanOutlined,
+  CarOutlined
 } from '@ant-design/icons-vue'
 
 const props = defineProps<{
@@ -62,7 +42,7 @@ const userStore = useUserStore()
 const selectedKeys = computed(() => [route.path])
 const openKeys = ref<string[]>([])
 
-const menuItems = [
+const allMenuItems = [
   {
     key: '/dashboard',
     icon: 'DashboardOutlined',
@@ -80,6 +60,12 @@ const menuItems = [
     icon: 'FileTextOutlined',
     label: '我的订单',
     path: '/orders'
+  },
+  {
+    key: '/my-vehicles',
+    icon: 'CarOutlined',
+    label: '我的车辆',
+    path: '/my-vehicles'
   },
   {
     key: '/recommendations',
@@ -106,12 +92,6 @@ const menuItems = [
     path: '/notifications'
   },
   {
-    key: '/payments',
-    icon: 'CreditCardOutlined',
-    label: '支付管理',
-    path: '/payments'
-  },
-  {
     key: 'sub1',
     icon: 'UserOutlined',
     label: '个人中心',
@@ -123,7 +103,7 @@ const menuItems = [
       },
       {
         key: '/user/plates',
-        label: '车牌管理',
+        label: '我的车辆',
         path: '/user/plates'
       },
       {
@@ -149,9 +129,14 @@ const menuItems = [
         path: '/admin/parking-lots'
       },
       {
-        key: '/admin/dict',
-        label: '数据字典',
-        path: '/admin/dict'
+        key: '/admin/plates',
+        label: '车牌管理',
+        path: '/admin/plates'
+      },
+      {
+        key: '/admin/coupons',
+        label: '优惠券管理',
+        path: '/admin/coupons'
       },
       {
         key: '/admin/logs',
@@ -167,6 +152,34 @@ const menuItems = [
   }
 ]
 
+const menuItems = computed(() => {
+  // 只有管理员(role === 1)才能看到系统管理菜单
+  if (userStore.user?.role === 1) {
+    return allMenuItems
+  }
+  // 普通用户过滤掉系统管理菜单
+  return allMenuItems.filter(item => item.key !== 'sub2')
+})
+
+const menuItemsWithIcons = computed(() => {
+  return menuItems.value.map(item => {
+    const menuItem: any = {
+      key: item.key,
+      label: item.label,
+      icon: h(iconComponents[item.icon as keyof typeof iconComponents])
+    }
+    
+    if (item.children) {
+      menuItem.children = item.children.map(child => ({
+        key: child.key,
+        label: child.label
+      }))
+    }
+    
+    return menuItem
+  })
+})
+
 const iconComponents = {
   DashboardOutlined,
   EnvironmentOutlined,
@@ -175,13 +188,13 @@ const iconComponents = {
   LineChartOutlined,
   GiftOutlined,
   NotificationOutlined,
-  CreditCardOutlined,
   UserOutlined,
   SettingOutlined,
   TeamOutlined,
   BookOutlined,
   HistoryOutlined,
-  SecurityScanOutlined
+  SecurityScanOutlined,
+  CarOutlined
 }
 
 const handleMenuClick = ({ key }: { key: string }) => {
@@ -191,13 +204,16 @@ const handleMenuClick = ({ key }: { key: string }) => {
     return
   }
   
-  const item = findMenuItemByKey(menuItems, key)
+  const item = findMenuItemByKey(menuItems.value, key)
   if (item && item.path) {
     router.push(item.path)
   }
 }
 
-const findMenuItemByKey = (items: any[], key: string): any => {
+const findMenuItemByKey = (items: any[] | undefined, key: string): any => {
+  if (!items || !Array.isArray(items)) {
+    return null
+  }
   for (const item of items) {
     if (item.key === key) {
       return item

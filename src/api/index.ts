@@ -38,21 +38,24 @@ axiosInstance.interceptors.request.use(
 // 响应拦截器
 axiosInstance.interceptors.response.use(
   (response) => {
-    return response.data
-  },
-  (error) => {
-    console.error('响应错误:', error)
-    
-    // 处理401错误（未授权），说明token过期或无效
-    if (error.response && error.response.status === 401) {
-      // 清除本地存储的token和用户信息
+    const responseData = response.data;
+    if (responseData && responseData.code === 40100) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      
-      // 重定向到登录页
+      window.location.href = '/login';
+      return Promise.reject(new Error(responseData.message || '未授权'));
+    }
+    return responseData;
+  },
+  (error) => {
+    console.error('响应错误:', error);
+
+    if (error.response && error.response.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
       window.location.href = '/login';
     }
-    
+
     return Promise.reject(error);
   }
 )
@@ -75,11 +78,4 @@ export function put<T>(url: string, data?: any) {
 // DELETE请求
 export function del<T>(url: string) {
   return axiosInstance.delete<ApiResponse<T>>(url)
-}
-
-export default {
-  get: get,
-  post: post,
-  put: put,
-  delete: del
 }

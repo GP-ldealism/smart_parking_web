@@ -2,6 +2,21 @@ import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import * as userApi from '../api/user'
 
+// 本地头像列表
+const avatarList = [
+  new URL('../assets/avatars/avatar1.png', import.meta.url).href,
+  new URL('../assets/avatars/avatar2.png', import.meta.url).href,
+  new URL('../assets/avatars/avatar3.png', import.meta.url).href,
+  new URL('../assets/avatars/avatar4.png', import.meta.url).href,
+  new URL('../assets/avatars/avatar5.png', import.meta.url).href
+]
+
+// 随机选择头像
+const getRandomAvatar = () => {
+  const randomIndex = Math.floor(Math.random() * avatarList.length)
+  return avatarList[randomIndex]
+}
+
 interface User {
   id: string
   username: string
@@ -9,6 +24,8 @@ interface User {
   phone: string
   role: number
   status: number
+  avatar?: string
+  createTime?: string
 }
 
 export const useUserStore = defineStore('user', () => {
@@ -41,14 +58,16 @@ export const useUserStore = defineStore('user', () => {
         // 后端返回的是完整的用户对象，直接使用
         const userData = response.data
         
-        // 创建兼容的User对象
+        // 创建兼容的User对象，分配随机头像
         user.value = {
           id: userData.id,
           username: userData.username,
           nickname: userData.nickname || '',
           phone: userData.phone || '',
           role: userData.role,
-          status: userData.status || 0
+          status: userData.status || 0,
+          avatar: getRandomAvatar(),
+          createTime: userData.create_time
         }
         
         // 使用后端返回的JWT token
@@ -102,7 +121,9 @@ export const useUserStore = defineStore('user', () => {
           nickname: userData.nickname || '',
           phone: userData.phone || '',
           role: userData.role,
-          status: userData.status || 0
+          status: userData.status || 0,
+          avatar: user.value?.avatar,
+          createTime: userData.create_time
         }
         localStorage.setItem('user', JSON.stringify(user.value))
       }

@@ -56,7 +56,13 @@ const routes = [
         name: 'OrderDetail',
         component: () => import('../views/OrderDetailView.vue')
       },
-      
+
+      // 智能推荐我的车辆
+      {
+        path: 'my-vehicles',
+        name: 'MyVehicles',
+        component: () => import('../views/MyVehiclesView.vue')
+      },
       // 智能推荐
       {
         path: 'recommendations',
@@ -85,13 +91,6 @@ const routes = [
         component: () => import('../views/NotificationsView.vue')
       },
       
-      // 支付管理
-      {
-        path: 'payments',
-        name: 'Payments',
-        component: () => import('../views/PaymentsView.vue')
-      },
-      
       // 个人中心
       {
         path: 'user/profile',
@@ -113,27 +112,38 @@ const routes = [
       {
         path: 'admin/users',
         name: 'AdminUsers',
-        component: () => import('../views/AdminUsersView.vue')
+        component: () => import('../views/admin/AdminUsersView.vue'),
+        meta: { requiresAdmin: true }
       },
       {
         path: 'admin/parking-lots',
         name: 'AdminParkingLots',
-        component: () => import('../views/AdminParkingLotsView.vue')
+        component: () => import('../views/admin/AdminParkingLotsView.vue'),
+        meta: { requiresAdmin: true }
       },
       {
-        path: 'admin/dict',
-        name: 'AdminDict',
-        component: () => import('../views/AdminDictView.vue')
+        path: 'admin/plates',
+        name: 'AdminPlates',
+        component: () => import('../views/admin/AdminPlatesView.vue'),
+        meta: { requiresAdmin: true }
+      },
+      {
+        path: 'admin/coupons',
+        name: 'AdminCoupons',
+        component: () => import('../views/admin/AdminCouponsView.vue'),
+        meta: { requiresAdmin: true }
       },
       {
         path: 'admin/logs',
         name: 'AdminLogs',
-        component: () => import('../views/AdminLogsView.vue')
+        component: () => import('../views/admin/AdminLogsView.vue'),
+        meta: { requiresAdmin: true }
       },
       {
         path: 'admin/blacklist',
         name: 'AdminBlacklist',
-        component: () => import('../views/AdminBlacklistView.vue')
+        component: () => import('../views/admin/AdminBlacklistView.vue'),
+        meta: { requiresAdmin: true }
       },
     ]
   },
@@ -155,11 +165,17 @@ const router = createRouter({
 // 导航守卫
 router.beforeEach((to, from, next) => {
   const requiresAuth = to.meta.requiresAuth !== false
+  const requiresAdmin = to.meta.requiresAdmin === true
   const token = localStorage.getItem('token')
+  const userStr = localStorage.getItem('user')
+  const user = userStr ? JSON.parse(userStr) : null
   
   if (requiresAuth && !token) {
     // 需要认证但没有token，重定向到登录页
     next({ name: 'Login' })
+  } else if (requiresAdmin && (!user || user.role !== 1)) {
+    // 需要管理员权限但用户不是管理员，重定向到首页
+    next({ name: 'Dashboard' })
   } else if (!requiresAuth && token && (to.name === 'Login' || to.name === 'Register')) {
     // 已登录但访问登录/注册页，重定向到首页
     next({ name: 'Dashboard' })

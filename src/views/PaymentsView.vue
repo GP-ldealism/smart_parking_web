@@ -36,6 +36,7 @@ const fetchPayments = async () => {
       const result = response.data as unknown as PageResult
       payments.value = result.records || []
       pagination.value.total = result.total || 0
+      pagination.value.current = result.current || pagination.value.current
     }
   } catch (error: any) {
     message.error('获取支付记录列表失败: ' + (error.message || '未知错误'))
@@ -67,9 +68,9 @@ const handleReset = () => {
   fetchPayments()
 }
 
-const handleTableChange = (pag: { current: number; pageSize: number }) => {
-  pagination.value.current = pag.current
-  pagination.value.size = pag.pageSize
+const handleTableChange = (page: number, pageSize: number) => {
+  pagination.value.current = page
+  pagination.value.size = pageSize
   fetchPayments()
 }
 
@@ -104,9 +105,9 @@ const getStatusText = (status: number | undefined) => {
 
 const getStatusColor = (status: number | undefined) => {
   switch (status) {
-    case 0: return '#faad14'
-    case 1: return '#52c41a'
-    case 2: return '#ff4d4f'
+    case 0: return '#FF9800'
+    case 1: return '#4CAF50'
+    case 2: return '#F44336'
     default: return '#999'
   }
 }
@@ -119,6 +120,27 @@ const getMethodText = (method: number | undefined) => {
     default: return '-'
   }
 }
+
+const getStatusTagColor = (status: number | undefined) => {
+  switch (status) {
+    case 0: return 'orange'
+    case 1: return 'green'
+    case 2: return 'red'
+    default: return 'default'
+  }
+}
+
+const columns = [
+  // { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
+  { title: '订单号', dataIndex: 'orderNo', key: 'orderNo' },
+  { title: '支付流水号', dataIndex: 'paymentNo', key: 'paymentNo' },
+  { title: '支付金额', dataIndex: 'amount', key: 'amount' },
+  { title: '支付方式', dataIndex: 'paymentMethod', key: 'paymentMethod', customRender: ({ text }) => getMethodText(text) },
+  { title: '支付状态', dataIndex: 'paymentStatus', key: 'paymentStatus' },
+  { title: '第三方交易号', dataIndex: 'transactionId', key: 'transactionId' },
+  { title: '支付时间', dataIndex: 'paymentTime', key: 'paymentTime', customRender: ({ text }) => formatDate(text) },
+  { title: '操作', key: 'action', width: 100 }
+]
 </script>
 
 <template>
@@ -147,121 +169,75 @@ const getMethodText = (method: number | undefined) => {
     </div>
 
     <div class="search-panel">
-      <div class="search-row">
-        <div class="search-item">
-          <label>支付状态</label>
-          <select v-model="searchStatus" @change="handleSearch">
-            <option :value="undefined">全部</option>
-            <option :value="0">待支付</option>
-            <option :value="1">成功</option>
-            <option :value="2">失败</option>
-          </select>
-        </div>
-        <div class="search-item">
-          <label>支付方式</label>
-          <select v-model="searchMethod" @change="handleSearch">
-            <option :value="undefined">全部</option>
-            <option :value="0">微信</option>
-            <option :value="1">支付宝</option>
-            <option :value="2">余额</option>
-          </select>
-        </div>
-      </div>
-      <div class="search-actions">
-        <button class="search-button" @click="handleSearch">搜索</button>
-        <button class="reset-button" @click="handleReset">重置</button>
-      </div>
+      <a-form layout="inline">
+        <a-form-item label="支付状态">
+          <a-select v-model:value="searchStatus" style="width: 120px" @change="handleSearch">
+            <a-select-option :value="undefined">全部</a-select-option>
+            <a-select-option :value="0">待支付</a-select-option>
+            <a-select-option :value="1">成功</a-select-option>
+            <a-select-option :value="2">失败</a-select-option>
+          </a-select>
+        </a-form-item>
+        <a-form-item label="支付方式">
+          <a-select v-model:value="searchMethod" style="width: 120px" @change="handleSearch">
+            <a-select-option :value="undefined">全部</a-select-option>
+            <a-select-option :value="0">微信</a-select-option>
+            <a-select-option :value="1">支付宝</a-select-option>
+            <a-select-option :value="2">余额</a-select-option>
+          </a-select>
+        </a-form-item>
+        <a-form-item>
+          <a-space>
+            <a-button type="primary" @click="handleSearch">搜索</a-button>
+            <a-button @click="handleReset">重置</a-button>
+          </a-space>
+        </a-form-item>
+      </a-form>
     </div>
 
     <div class="payments-table">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>支付流水号</th>
-            <th>订单ID</th>
-            <th>支付金额</th>
-            <th>支付方式</th>
-            <th>支付状态</th>
-            <th>第三方交易号</th>
-            <th>支付时间</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="payments.length === 0">
-            <td colspan="9" class="no-data">暂无支付记录</td>
-          </tr>
-          <tr v-for="item in payments" :key="item.id">
-            <td>{{ item.id }}</td>
-            <td>
-              <span class="payment-no">{{ item.paymentNo || '-' }}</span>
-            </td>
-            <td>{{ item.orderId || '-' }}</td>
-            <td class="amount">{{ formatAmount(item.amount) }}</td>
-            <td>{{ getMethodText(item.paymentMethod) }}</td>
-            <td>
-              <span
-                class="status-badge"
-                :style="{ backgroundColor: getStatusColor(item.paymentStatus) }"
-              >
-                {{ getStatusText(item.paymentStatus) }}
-              </span>
-            </td>
-            <td :title="item.transactionId">
-              {{ item.transactionId && item.transactionId.length > 15 ? item.transactionId.substring(0, 15) + '...' : item.transactionId || '-' }}
-            </td>
-            <td>{{ item.paymentTime ? formatDate(item.paymentTime) : '-' }}</td>
-            <td class="action-buttons">
-              <button
-                class="action-btn view-btn"
-                @click="handleViewDetail(item)"
-              >
-                详情
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <a-table
+        :columns="columns"
+        :data-source="payments"
+        :loading="loading"
+        :pagination="false"
+        row-key="id"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'orderNo'">
+            <span class="payment-no">{{ record.orderNo || '-' }}</span>
+          </template>
+          <template v-else-if="column.key === 'paymentNo'">
+            <span class="payment-no">{{ record.paymentNo || '-' }}</span>
+          </template>
+          <template v-else-if="column.key === 'amount'">
+            <span class="amount">{{ formatAmount(record.amount) }}</span>
+          </template>
+          <template v-else-if="column.key === 'paymentStatus'">
+            <a-tag :color="getStatusTagColor(record.paymentStatus)">
+              {{ getStatusText(record.paymentStatus) }}
+            </a-tag>
+          </template>
+          <template v-else-if="column.key === 'transactionId'">
+            <span :title="record.transactionId">
+              {{ record.transactionId && record.transactionId.length > 15 ? record.transactionId.substring(0, 15) + '...' : record.transactionId || '-' }}
+            </span>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-button type="link" @click="handleViewDetail(record)">详情</a-button>
+          </template>
+        </template>
+      </a-table>
     </div>
 
     <div class="pagination" v-if="pagination.total > 0">
-      <span class="pagination-info">
-        共 {{ pagination.total }} 条记录
-      </span>
-      <div class="pagination-controls">
-        <button
-          class="page-btn"
-          :disabled="pagination.current === 1"
-          @click="pagination.current = 1; fetchPayments()"
-        >
-          首页
-        </button>
-        <button
-          class="page-btn"
-          :disabled="pagination.current === 1"
-          @click="pagination.current--; fetchPayments()"
-        >
-          上一页
-        </button>
-        <span class="page-current">
-          第 {{ pagination.current }} / {{ Math.ceil(pagination.total / pagination.size) || 1 }} 页
-        </span>
-        <button
-          class="page-btn"
-          :disabled="pagination.current >= Math.ceil(pagination.total / pagination.size)"
-          @click="pagination.current++; fetchPayments()"
-        >
-          下一页
-        </button>
-        <button
-          class="page-btn"
-          :disabled="pagination.current >= Math.ceil(pagination.total / pagination.size)"
-          @click="pagination.current = Math.ceil(pagination.total / pagination.size); fetchPayments()"
-        >
-          末页
-        </button>
-      </div>
+      <a-pagination
+        v-model:current="pagination.current"
+        v-model:page-size="pagination.size"
+        :total="pagination.total"
+        :show-size-changer="false"
+        @change="handleTableChange"
+      />
     </div>
 
     <Modal
@@ -277,8 +253,8 @@ const getMethodText = (method: number | undefined) => {
           <span>{{ currentPayment.id }}</span>
         </div>
         <div class="detail-item">
-          <label>订单ID</label>
-          <span>{{ currentPayment.orderId || '-' }}</span>
+          <label>订单号</label>
+          <span>{{ currentPayment.orderNo || '-' }}</span>
         </div>
         <div class="detail-item">
           <label>支付流水号</label>
@@ -364,15 +340,15 @@ const getMethodText = (method: number | undefined) => {
 }
 
 .stat-card.success .stat-value {
-  color: #52c41a;
+  color: #4CAF50;
 }
 
 .stat-card.pending .stat-value {
-  color: #faad14;
+  color: #FF9800;
 }
 
 .stat-card.failed .stat-value {
-  color: #ff4d4f;
+  color: #F44336;
 }
 
 .search-panel {
@@ -383,108 +359,11 @@ const getMethodText = (method: number | undefined) => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.search-row {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 16px;
-}
-
-.search-item {
-  flex: 1;
-}
-
-.search-item label {
-  display: block;
-  margin-bottom: 8px;
-  color: #333;
-  font-weight: 500;
-}
-
-.search-item select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #d9d9d9;
-  border-radius: 6px;
-  box-sizing: border-box;
-  background: white;
-}
-
-.search-item select:focus {
-  outline: none;
-  border-color: #1890ff;
-}
-
-.search-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-.search-button {
-  padding: 8px 20px;
-  background-color: #1890ff;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.search-button:hover {
-  background-color: #40a9ff;
-}
-
-.reset-button {
-  padding: 8px 20px;
-  background-color: #f5f5f5;
-  color: #666;
-  border: 1px solid #d9d9d9;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.reset-button:hover {
-  color: #1890ff;
-  border-color: #1890ff;
-}
-
 .payments-table {
   background: white;
   border-radius: 8px;
-  overflow: hidden;
+  padding: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-thead {
-  background-color: #fafafa;
-}
-
-th {
-  padding: 16px;
-  text-align: left;
-  font-weight: 600;
-  color: #333;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-td {
-  padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
-  color: #666;
-}
-
-tbody tr:hover {
-  background-color: #fafafa;
-}
-
-.no-data {
-  text-align: center;
-  color: #999;
-  padding: 40px !important;
 }
 
 .payment-no {
@@ -494,80 +373,16 @@ tbody tr:hover {
 
 .amount {
   font-weight: 600;
-  color: #52c41a;
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 4px;
-  color: white;
-  font-size: 12px;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.action-btn {
-  padding: 4px 12px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.view-btn {
-  background-color: #1890ff;
-  color: white;
-}
-
-.view-btn:hover {
-  background-color: #40a9ff;
+  color: #4CAF50;
 }
 
 .pagination {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  justify-content: flex-end;
   margin-top: 20px;
   padding: 16px;
   background: white;
   border-radius: 8px;
-}
-
-.pagination-info {
-  color: #666;
-}
-
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.page-btn {
-  padding: 6px 12px;
-  border: 1px solid #d9d9d9;
-  background: white;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.page-btn:hover:not(:disabled) {
-  color: #1890ff;
-  border-color: #1890ff;
-}
-
-.page-btn:disabled {
-  color: #d9d9d9;
-  cursor: not-allowed;
-}
-
-.page-current {
-  padding: 0 12px;
-  color: #666;
 }
 
 .detail-content {
