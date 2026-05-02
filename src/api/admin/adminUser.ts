@@ -25,32 +25,32 @@ export const getUserPage = (params: {
   username?: string
   role?: number
 }) => {
-  return get<PageResult>('/userManagement/page', params)
+  return get<PageResult>('/admin/user/page', params)
 }
 
 export const getUserList = (params?: {
   username?: string
   role?: number
 }) => {
-  return get<User[]>('/userManagement/list', params)
+  return get<User[]>('/admin/user/list', params)
 }
 
 export const getUserById = (userId: number) => {
-  return get<User>(`/userManagement/${userId}`)
+  return get<User>(`/admin/user/${userId}`)
 }
 
 export const createUser = (userData: User) => {
-  return post<number>('/userManagement', userData)
+  return post<number>('/admin/user', userData)
 }
 
 export const updateUser = (userId: number, userData: Partial<User>) => {
-  return put<void>(`/userManagement/${userId}`, userData)
+  return put<void>(`/admin/user/${userId}`, userData)
 }
 
 export const deleteUser = (userId: number) => {
-  return del<void>(`/userManagement/${userId}`)
+  return del<void>(`/admin/user/${userId}`)
 }
 
 export const updateUserStatus = (userId: number, status: number) => {
-  return put<void>(`/userManagement/${userId}/status`, { status })
+  return put<void>(`/admin/user/${userId}/status`, { status })
 }

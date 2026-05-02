@@ -58,21 +58,21 @@ export interface UserPlate {
 
 export const getUserPlates = (userId: number) => {
   return axiosInstance({
-    url: `/userManagement/${userId}/plates`,
+    url: `/user/${userId}/plates`,
     method: 'get'
   })
 }
 
 export const getAvailablePlates = (userId: number) => {
   return axiosInstance({
-    url: `/userManagement/${userId}/plates/available`,
+    url: `/user/${userId}/plates/available`,
     method: 'get'
   })
 }
 
 export const addUserPlate = (userId: number, data: UserPlate) => {
   return axiosInstance({
-    url: `/userManagement/${userId}/plates`,
+    url: `/user/${userId}/plates`,
     method: 'post',
     data
   })
@@ -80,14 +80,14 @@ export const addUserPlate = (userId: number, data: UserPlate) => {
 
 export const deleteUserPlate = (plateId: number) => {
   return axiosInstance({
-    url: `/userManagement/plates/${plateId}`,
+    url: `/user/plates/${plateId}`,
     method: 'delete'
   })
 }
 
 export const setDefaultPlate = (plateId: number) => {
   return axiosInstance({
-    url: `/userManagement/plates/${plateId}/default`,
+    url: `/user/plates/${plateId}/default`,
     method: 'put'
   })
 }

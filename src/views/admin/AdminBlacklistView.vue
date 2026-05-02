@@ -6,6 +6,7 @@ import { getBlacklistPage,
    updateBlacklist, 
    getBlacklistById, type Blacklist, type PageResult } from '../../api/admin/adminBlacklist'
 import { Modal, message } from 'ant-design-vue'
+import dayjs from 'dayjs'
 
 const blacklists = ref<Blacklist[]>([])
 const pagination = ref({
@@ -84,7 +85,12 @@ const openEditModal = async (item: Blacklist) => {
   try {
     const response = await getBlacklistById(item.id!)
     if (response.code === 20000) {
-      formState.value = { ...response.data }
+      const data = { ...response.data }
+      // 将字符串日期转换为dayjs对象
+      if (data.expireTime) {
+        data.expireTime = dayjs(data.expireTime) as any
+      }
+      formState.value = data
     }
   } catch (error: any) {
     message.error('获取黑名单详情失败: ' + (error.message || '未知错误'))
@@ -103,8 +109,14 @@ const handleSubmit = async () => {
   }
 
   try {
+    // 将dayjs对象转换为字符串格式
+    const submitData = { ...formState.value }
+    if (submitData.expireTime) {
+      submitData.expireTime = dayjs(submitData.expireTime as any).format('YYYY-MM-DD HH:mm:ss') as any
+    }
+
     if (editingId.value) {
-      const response = await updateBlacklist(editingId.value, formState.value as Blacklist)
+      const response = await updateBlacklist(editingId.value, submitData as Blacklist)
       if (response.code === 20000) {
         message.success('更新黑名单成功')
         modalVisible.value = false
@@ -113,7 +125,7 @@ const handleSubmit = async () => {
         message.error(response.message || '更新黑名单失败')
       }
     } else {
-      const response = await addBlacklist(formState.value as Blacklist)
+      const response = await addBlacklist(submitData as Blacklist)
       if (response.code === 20000) {
         message.success('添加黑名单成功')
         modalVisible.value = false

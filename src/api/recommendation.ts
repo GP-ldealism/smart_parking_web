@@ -5,7 +5,8 @@ export const getRecommendations = (params: {
   latitude: number
   userId?: number
 }) => {
-  return get('/recommendation/parkingLots', params)
+  // return get('/recommendation/parkingLots', params)
+  return get('algorithm/recommend', params);
 }
 
 export interface RecommendationResult {

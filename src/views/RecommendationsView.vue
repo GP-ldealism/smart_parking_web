@@ -354,7 +354,7 @@ const handleCancelReserve = () => {
                   class="stat-value"
                   :style="{ color: getScoreColor(recommendation.score) }"
                 >
-                  {{ recommendation.score.toFixed(0) }}分
+                  {{ recommendation.score * 100 }}分
                 </div>
               </div>
             </div>

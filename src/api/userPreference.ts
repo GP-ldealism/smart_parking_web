@@ -9,9 +9,9 @@ export interface UserPreference {
 }
 
 export const getUserPreference = (userId: number) => {
-  return get<UserPreference>(`/userManagement/${userId}/preference`)
+  return get<UserPreference>(`/user/${userId}/preference`)
 }
 
 export const updateUserPreference = (userId: number, data: UserPreference) => {
-  return put<UserPreference>(`/userManagement/${userId}/preference`, data)
+  return put<UserPreference>(`/user/${userId}/preference`, data)
 }
