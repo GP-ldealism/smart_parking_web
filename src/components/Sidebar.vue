@@ -46,7 +46,7 @@ const allMenuItems = [
   {
     key: '/dashboard',
     icon: 'DashboardOutlined',
-    label: '仪表盘',
+    label: '主页',
     path: '/dashboard'
   },
   {

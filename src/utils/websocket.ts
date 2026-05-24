@@ -22,6 +22,15 @@ export interface WebSocketOptions {
   maxReconnectAttempts?: number
 }
 
+function getDefaultWebSocketUrl(): string {
+  if (typeof window === 'undefined') {
+    return 'ws://localhost:8081/websocket'
+  }
+
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/websocket`
+}
+
 export class WebSocketClient {
   private ws: WebSocket | null = null
   private options: Required<WebSocketOptions>
@@ -33,7 +42,10 @@ export class WebSocketClient {
 
   constructor(options: WebSocketOptions = {}) {
     this.options = {
+      // 本地
       url: options.url || `ws://localhost:8081/websocket`,
+      // url: options.url || getDefaultWebSocketUrl(),
+      // url: options.url || `ws://106.12.212.167:10087/api/ws`,
       userId: options.userId || 0,
       token: options.token || '',
       reconnectInterval: options.reconnectInterval || 3000,

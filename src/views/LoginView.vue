@@ -44,7 +44,7 @@ const goToRegister = () => {
 <template>
   <div class="login-container" @keyup="handleKeyPress">
     <div class="login-form">
-      <h2>智慧云停车平台</h2>
+      <h2>智慧停车云平台</h2>
       <p class="subtitle">欢迎登录</p>
       
       <div v-if="errorMessage" class="error-message">

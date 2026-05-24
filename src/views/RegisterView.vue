@@ -92,7 +92,7 @@ const goToLogin = () => {
 <template>
   <div class="register-container" @keyup="handleKeyPress">
     <div class="register-form">
-      <h2>智慧云停车平台</h2>
+      <h2>智慧停车云平台</h2>
       <p class="subtitle">用户注册</p>
       
       <div v-if="errorMessage" class="error-message">

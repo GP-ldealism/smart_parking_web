@@ -32,7 +32,7 @@ const routes = [
     component: () => import('../components/Layout.vue'),
     meta: { requiresAuth: true },
     children: [
-      // 仪表盘
+      // 主页
       {
         path: 'dashboard',
         name: 'Dashboard',

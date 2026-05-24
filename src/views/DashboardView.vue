@@ -45,7 +45,7 @@ const loadDashboardData = async () => {
     // 获取最近订单
     loadRecentOrders()
   } catch (error) {
-    console.error('加载仪表盘数据失败:', error)
+    console.error('加载主页数据失败:', error)
   }
 }
 

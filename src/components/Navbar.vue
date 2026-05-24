@@ -95,7 +95,7 @@ onUnmounted(() => {
           <MenuFoldOutlined v-else />
         </template>
       </a-button>
-      <h1 class="navbar-title">智慧云停车平台</h1>
+      <h1 class="navbar-title">智慧停车云平台</h1>
     </div>
     
     <!-- 右侧：通知和用户菜单 -->
